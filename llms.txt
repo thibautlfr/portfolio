@@ -12,6 +12,7 @@ Works with: [Raccourci Agency](https://www.raccourci.fr) (Groupe Yoni), [Areti](
 - [Steerkit](https://thibaut-lefrancois.com/work/steerkit/): Craig Reynolds' steering behaviors as small typed functions for JavaScript and Three.js, with no allocation per frame and a live demo for each one.
 - [Ocarina · Songs of Hyrule](https://thibaut-lefrancois.com/work/ocarina/): The ocarina of Ocarina of Time in the browser: the game's notes on a keyboard or a phone, and 21 songs recognized as you play them.
 - [Ocean Heartbeat](https://thibaut-lefrancois.com/work/ocean-heartbeat/): An underwater 3D scene where a heart, a brain and kidneys stand for the ocean's own systems, built overnight for the Nuit de l'Info 2024.
+- [Rembobine](https://thibaut-lefrancois.com/work/rembobine/): A video store for two: a cartoon 3D living room that draws tonight's movie from TMDB lists, keeps sagas in order and remembers what was watched.
 
 ## Notes
 
