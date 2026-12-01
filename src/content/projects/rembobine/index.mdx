@@ -1,0 +1,88 @@
+---
+title: Rembobine
+summary: "A video store for two: a cartoon 3D living room that draws tonight's movie from TMDB lists, keeps sagas in order and remembers what was watched."
+role: Design and development
+context: personal
+year: 2026
+stack: [TypeScript, React Three Fiber, Three.js, React, Fastify, SQLite, Drizzle, Vitest, TMDB API]
+cover:
+  src: ./cover.png
+  alt: 'The Rembobine app in a white frame. In a cartoon living room with a striped sage-green wall and a tiled floor, three walnut bookcases stand side by side, the outer two folded forward, their shelves holding rows of colourful VHS tapes. A pothos hangs from the left one and a string of lights runs along the right one, under a glowing yellow neon sign reading Rembobine. A wooden stool with a purple "0/4" sticker stands on a round orange rug in front of them, above a yellow button, "Tirer une cassette".'
+gallery:
+  - src: ./sleeve.png
+    alt: 'A drawn tape out of the bookcases, showing its sleeve, the poster of The Lion King under a "VHS · PAL · SECAM" band. Below it, a cream card gives the title Le Roi lion, 1994, 1 h 28 and a rating of 8.3, a yellow tag "Le Roi lion, film 1" and the genres, above a green "On la garde" button, a blue "Pas ce soir" and a white "Jamais".'
+preview: ./preview.mp4
+decisions:
+  - A saga is one ticket for its first unwatched movie by release date, since TMDB's own collection order is not reliable.
+  - TMDB lists are synced nightly into SQLite, because a list does not say which saga a movie belongs to.
+  - On a phone the room is the whole app, the three bookcases side by side like a folding screen to fit its height.
+  - Every tape is one instance of a single mesh, its spine read from one canvas atlas sent to the GPU once.
+figures:
+  items:
+    - {
+        value: 77 MB,
+        label: "of memory for the Node back end, against 365 MB for the Spring Boot one on the same data",
+      }
+    - { value: 48 s, label: "to sync 342 movies from five TMDB lists into SQLite" }
+    - { value: "47", label: "tests ported from Java to Node, with the `/api` contract unchanged" }
+  source: Apple Silicon Mac, Spring Boot 3.5 and Node 26 on the same data, from the repository's migration notes.
+schemaType: WebApplication
+featured: true
+order: 50
+draft: false
+---
+
+import phone from "./phone.png";
+
+## Context
+
+**Rembobine is a work in progress**: it runs on my home network and is not deployed yet. It started with a plan to rewatch the Disney classics as a pair, and with the evenings spent scrolling through a catalogue before settling on anything. The app takes that part over. It draws a tape, the two of us keep it or send it back, and once a few are waiting on the stool we pick tonight's movie among them. I also used it as a playground for React Three Fiber and for a cartoon living room modelled in code, and I wanted that room to be the interface itself.
+
+## Constraints
+
+- **One phone for two.** The draw happens on a single device, held by two people on a sofa, so the main action has to fit under a thumb.
+- **Sagas in order.** Drawing _Toy Story 3_ before the first two would spoil the evening.
+- **Lists edited elsewhere.** The lists live on my TMDB account, so I can sort them from the TMDB app on a phone without redeploying anything.
+- **Hundreds of tapes on a phone GPU.** The tracked lists hold more than 300 movies, and each one is a tape on a shelf.
+- **Years without upkeep.** The app is meant to run untouched on a small VPS shared with other projects.
+- **Tokens stay on the server.** The TMDB tokens never reach the browser or the repository.
+
+## Approach
+
+The draw is a pure module with no dependency. **A saga counts as one ticket**, and that ticket always gives the first movie neither watched nor refused, ordered by release date: TMDB's collection order put _Goblet of Fire_ before _Prisoner of Azkaban_. Watching the first _Toy Story_ never forces the second the next evening, but when the saga comes out again, it will be the second.
+
+```ts
+// A saga is one ticket: its first movie by release
+// date that is neither watched nor "never".
+for (const [collectionId, saga] of sagas) {
+  const next = saga.toSorted(sagaOrder).find((movie) => !isDone(stateOf(movie)));
+  // On the stool or resting: no ticket tonight.
+  if (next && isAvailable(stateOf(next), now)) {
+    tickets.push({ movie: next, collectionId });
+  }
+}
+```
+
+The pick is then weighted against the last movie watched: half the chance for the same decade, up to half again for shared genres by their Jaccard overlap, and a capped bonus for well-rated movies. **No weight ever reaches zero**, so every movie keeps a chance. The random source is injected, which lets the tests replay a draw exactly.
+
+The draw needs every movie with its saga at once, and a TMDB list does not give the saga: that takes one `/movie/{id}` call per movie. So a nightly sync copies the tracked lists into SQLite, refreshes a movie's details once a week at most, and keeps the history of a movie removed from a list.
+
+On a phone, the room is the app. The three bookcases stand side by side, the outer two folded 28° towards the camera like a folding screen, which makes them almost the shape of the screen; a single button draws a tape. The art direction is drawn in code with simple geometry: three-tone toon shading, ink outlines on the furniture, and an interface of stickers with a cream face and a thick ink rim. "On la garde" (keep it) sends the tape to the stool, "Pas ce soir" (not tonight) puts it back for 14 days and draws the next one at once, "Jamais" (never) sends it up in smoke.
+
+<Figure
+  src={phone}
+  alt='The same room on a phone held upright, 430 px wide: the three bookcases fill the height of the screen, the stool with its "0/4" sticker stands in front, the menu and the "À deux" household sit at the top, and a wide yellow "Tirer une cassette" button runs along the bottom.'
+  caption="At 430 px wide, the folded bookcases fill a phone held upright, and the draw button sits under the thumb."
+/>
+
+## Engineering notes
+
+The three bookcases hold 324 tapes, and the box of extra ones at their foot has no limit. Every tape is an instance of **a single instanced mesh**, with a cartoon material whose shader reads each instance's spine from an attribute. The spines, with the title, the year and the dominant colour of the poster, are drawn on one canvas of 4096 px at most, a size every phone GPU accepts, with room for 2,048 tapes. In the first version, the atlas was redrawn and uploaded each time a batch of poster colours arrived, about 70 times per load. It is now drawn once, after the colours load under the loader, a dozen posters at a time, and the colours stay in `localStorage` for the next visit.
+
+The outline of the round rug showed from some angles only. The ink outline is an inverted, slightly larger copy of the mesh drawn behind it; on a disc 1.2 cm thick, most of that copy sat under the floor. The rim is now a flat ink ring drawn on top.
+
+I first wrote the back end in Spring Boot with Postgres, by habit. It worked, but a JVM with Hibernate was out of proportion for two households, one sync a night and a draw. I ported it to Node, Fastify, SQLite and Drizzle with **the same `/api` contract**, so the front end did not change, and ported the 47 tests one by one. Measured on the same data after 300 requests each, Spring Boot used 365 MB; Node used 140 MB with its default settings and **77 MB with a capped V8 heap**, with no measurable cost per request. Spring was not tuned for the comparison.
+
+## Outcome
+
+The whole ritual works locally and on the phones of the house over Wi-Fi, from choosing who is watching tonight to the journal entry after the movie. It has not served a real evening yet. Next come the deployment, a Docker image behind Caddy with a shared password and a daily copy of the SQLite file, then the cabinet of watched movies and the journal as a book in 3D. Rembobine uses the TMDB API but is not endorsed or certified by TMDB.
