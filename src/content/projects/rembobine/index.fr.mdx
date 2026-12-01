@@ -1,0 +1,78 @@
+---
+title: Rembobine
+summary: "Un vidéoclub à deux : un salon 3D cartoon qui tire le film du soir dans des listes TMDB, respecte l'ordre des sagas et garde la trace des films vus."
+role: Design et développement
+cover:
+  alt: "L'app Rembobine dans un cadre blanc. Dans un salon cartoon au mur vert sauge rayé et au sol carrelé, trois bibliothèques en noyer se tiennent côte à côte, les deux du bord repliées vers l'avant, leurs étagères garnies de rangées de cassettes VHS colorées. Un pothos retombe de celle de gauche et une guirlande lumineuse longe celle de droite, sous un néon jaune allumé qui écrit Rembobine. Un tabouret en bois avec un autocollant violet « 0/4 » se tient devant elles sur un tapis rond orange, au-dessus d'un bouton jaune, « Tirer une cassette »."
+gallery:
+  - alt: "Une cassette tirée hors des bibliothèques montre sa jaquette, l'affiche du Roi lion sous un bandeau « VHS · PAL · SECAM ». En dessous, une carte crème donne le titre Le Roi lion, 1994, 1 h 28 et une note de 8,3, une étiquette jaune « Le Roi lion, film 1 » et les genres, au-dessus d'un bouton vert « On la garde », d'un bleu « Pas ce soir » et d'un blanc « Jamais »."
+decisions:
+  - Une saga vaut un ticket, son premier film non vu par date de sortie, car l'ordre des collections TMDB n'est pas fiable.
+  - Les listes TMDB sont synchronisées chaque nuit dans SQLite, car une liste ne dit pas à quelle saga appartient un film.
+  - Sur téléphone, le salon est toute l'app, les trois bibliothèques côte à côte en paravent pour tenir dans sa hauteur.
+  - Chaque cassette est une instance d'un seul mesh, sa tranche lue dans un atlas canvas envoyé une seule fois au GPU.
+figures:
+  items:
+    - {
+        value: "77 Mo",
+        label: "de mémoire pour le back Node, contre 365 Mo pour le back Spring Boot sur les mêmes données",
+      }
+    - { value: "48 s", label: "pour synchroniser 342 films de cinq listes TMDB dans SQLite" }
+    - { value: "47", label: "tests portés de Java vers Node, sans changer le contrat `/api`" }
+  source: Mac Apple Silicon, Spring Boot 3.5 et Node 26 sur les mêmes données, d'après les notes de migration du dépôt.
+---
+
+import phone from "./phone.png";
+
+## Contexte
+
+**Rembobine est un projet en cours** : il tourne sur le réseau de la maison et n'est pas encore déployé. Il est parti d'un projet de revoir les classiques Disney à deux, et des soirées passées à faire défiler un catalogue avant de se décider. L'app prend cette partie en charge. Elle tire une cassette, on la garde ou on la renvoie, et quand quelques-unes attendent sur le tabouret, on choisit parmi elles le film du soir. Je m'en suis aussi servi comme terrain de jeu pour React Three Fiber et pour un salon cartoon modélisé en code, et je voulais que ce salon soit l'interface elle-même.
+
+## Contraintes
+
+- **Un téléphone pour deux.** Le tirage se fait sur un seul appareil, tenu par deux personnes sur un canapé : l'action principale doit tenir sous un pouce.
+- **Les sagas dans l'ordre.** Tirer _Toy Story 3_ avant les deux premiers gâcherait la soirée.
+- **Des listes modifiées ailleurs.** Les listes vivent sur mon compte TMDB, pour que je puisse les trier depuis l'app TMDB sur un téléphone sans rien redéployer.
+- **Des centaines de cassettes sur un GPU de téléphone.** Les listes suivies comptent plus de 300 films, et chacun est une cassette sur une étagère.
+- **Des années sans entretien.** L'app doit tourner sans qu'on y touche sur un petit VPS partagé avec d'autres projets.
+- **Les jetons restent sur le serveur.** Les jetons TMDB n'atteignent jamais le navigateur ni le dépôt.
+
+## Approche
+
+Le tirage est un module pur, sans dépendance. **Une saga compte pour un seul ticket**, et ce ticket donne toujours le premier film ni vu ni refusé, dans l'ordre des dates de sortie : l'ordre des collections TMDB plaçait _la Coupe de feu_ avant _le Prisonnier d'Azkaban_. Regarder le premier _Toy Story_ n'oblige jamais à enchaîner le deuxième le lendemain, mais quand la saga ressortira, ce sera le deuxième.
+
+```ts
+// Une saga est un ticket : son premier film par date
+// de sortie, ni vu ni « jamais ».
+for (const [collectionId, saga] of sagas) {
+  const next = saga.toSorted(sagaOrder).find((movie) => !isDone(stateOf(movie)));
+  // Sur le tabouret ou au repos : pas de ticket ce soir.
+  if (next && isAvailable(stateOf(next), now)) {
+    tickets.push({ movie: next, collectionId });
+  }
+}
+```
+
+Le choix est ensuite pondéré par rapport au dernier film vu : moitié moins de chances pour la même décennie, jusqu'à moitié moins encore pour les genres en commun selon leur indice de Jaccard, et un bonus plafonné pour les films bien notés. **Aucun poids n'atteint jamais zéro**, donc chaque film garde une chance. La source d'aléatoire est injectée, ce qui permet aux tests de rejouer un tirage à l'identique.
+
+Le tirage a besoin de tous les films avec leur saga en même temps, et une liste TMDB ne donne pas la saga : il faut un appel `/movie/{id}` par film. Une synchronisation de nuit copie donc les listes suivies dans SQLite, rafraîchit la fiche d'un film au plus une fois par semaine et garde l'historique d'un film retiré d'une liste.
+
+Sur téléphone, le salon est l'app. Les trois bibliothèques se tiennent côte à côte, les deux du bord repliées de 28° vers la caméra comme un paravent, ce qui leur donne presque la forme de l'écran ; un seul bouton tire une cassette. La direction artistique est dessinée en code avec des géométries simples : un ombrage cartoon à trois tons, un contour encre sur les meubles, et une interface d'autocollants à face crème et épais contour encre. « On la garde » envoie la cassette sur le tabouret, « Pas ce soir » la remet en place pour 14 jours et tire aussitôt la suivante, « Jamais » la fait partir en fumée.
+
+<Figure
+  src={phone}
+  alt="Le même salon sur un téléphone tenu droit, en 430 px de large : les trois bibliothèques occupent la hauteur de l'écran, le tabouret et son autocollant « 0/4 » se tiennent devant, le menu et le foyer « À deux » sont en haut, et un large bouton jaune « Tirer une cassette » court en bas."
+  caption="En 430 px de large, les bibliothèques repliées remplissent un téléphone tenu droit, et le bouton du tirage se trouve sous le pouce."
+/>
+
+## Notes d'ingénierie
+
+Les trois bibliothèques tiennent 324 cassettes, et le carton des cassettes en trop, à leur pied, n'a pas de limite. Chaque cassette est une instance d'**un seul instanced mesh**, avec un matériau cartoon dont le shader lit la tranche de chaque instance dans un attribut. Les tranches, avec le titre, l'année et la couleur dominante de l'affiche, sont dessinées sur un seul canvas de 4 096 px au plus, une taille que tout GPU de téléphone accepte, avec de la place pour 2 048 cassettes. Dans la première version, l'atlas était redessiné et renvoyé au GPU à chaque lot de couleurs d'affiches, environ 70 fois par chargement. Il est désormais dessiné une seule fois, après le chargement des couleurs sous l'écran d'attente, une douzaine d'affiches à la fois, et les couleurs restent dans le `localStorage` pour la visite suivante.
+
+Le contour du tapis rond n'apparaissait que sous certains angles. Le contour encre est une copie inversée et un peu plus grande du mesh, dessinée derrière lui ; sur un disque de 1,2 cm d'épaisseur, l'essentiel de cette copie passait sous le sol. Le bord est maintenant un anneau d'encre plat dessiné par-dessus.
+
+J'ai d'abord écrit le back en Spring Boot avec Postgres, par habitude. Il marchait, mais une JVM avec Hibernate était disproportionnée pour deux foyers, une synchronisation par nuit et un tirage. Je l'ai porté sur Node, Fastify, SQLite et Drizzle avec **le même contrat `/api`**, donc le front n'a pas changé, et j'ai porté les 47 tests un par un. Mesuré sur les mêmes données après 300 requêtes chacun, Spring Boot occupait 365 Mo ; Node occupait 140 Mo avec ses réglages par défaut et **77 Mo avec un tas V8 limité**, sans coût mesurable par requête. Spring n'a pas été réglé pour la comparaison.
+
+## Résultat
+
+Tout le rituel fonctionne en local et sur les téléphones de la maison par le Wi-Fi, du choix de qui regarde ce soir jusqu'à l'entrée du journal après le film. Il n'a pas encore servi un vrai soir. Viennent ensuite le déploiement, une image Docker derrière Caddy avec un mot de passe partagé et une copie quotidienne du fichier SQLite, puis le meuble des films vus et le journal en livre 3D. Rembobine utilise l'API TMDB sans être approuvé ni certifié par TMDB.
