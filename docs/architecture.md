@@ -58,6 +58,7 @@ src/
 │   ├── lens-demo/            # The 3D carousel's fragment shader, live, its uniforms on sliders
 │   ├── back-link.ts          # A breadcrumb back to the previous page acts as history.back()
 │   ├── transition-direction.ts # A page transition follows the site's tree: up is back, down is forward
+│   ├── frame-escape.ts       # Framed in the desktop room, Escape is passed on to it
 │   ├── image-viewer.ts       # Case study covers, gallery and body figures open larger in a dialog
 │   ├── analytics-opt-out.ts  # The legal notice's switch that stops Umami for this browser
 │   ├── language-hint.ts      # The one-time offer of the French page
@@ -136,6 +137,7 @@ As little as possible. Each script is isolated, justified here, and loaded as la
 | `scramble`             | Handles and coordinates resolve on hover      | Module, home page and design system page                                                                               | 1 KB gzip   |
 | `back-link`            | A breadcrumb back restores the previous page  | Module                                                                                                                 | 1 KB gzip   |
 | `transition-direction` | A step up the tree transitions as a step back | Module on every page                                                                                                   | 0.5 KB gzip |
+| `frame-escape`         | Escape stands up from the desktop room        | Module on every page; binds only inside an iframe                                                                      | 0.5 KB gzip |
 | `image-viewer`         | Project images seen larger                    | Inlined, case studies and notes with figures (1 KB); the large image on opening                                        | 1.5 KB gzip |
 | `section-index`        | The section being read, beside a long read    | Module, case studies and notes with sections                                                                           | 1 KB gzip   |
 | `lens-demo`            | The shader a note explains, to play with      | Module, on that note only; WebGL starts when the demo nears the viewport (2.4 KB, shader included)                     | 3 KB gzip   |
