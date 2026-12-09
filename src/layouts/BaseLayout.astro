@@ -37,7 +37,8 @@ const locale = localeOf(Astro.url);
     <Font cssVariable="--font-stack-sans-text" preload />
     <Font cssVariable="--font-stack-sans-notch" preload={hero} />
     <Font cssVariable="--font-fragment-mono" />
-    {/* Tracking is limited to the production domain, so Lighthouse runs on localhost count nothing. */}
+    {/* Tracking is limited to the production domain, so Lighthouse runs on localhost count nothing.
+        Framed in the desktop room, the hook set by desktop-room.ts holds the count until the visitor sits. */}
     {PUBLIC_UMAMI_WEBSITE_ID && (
       <script
         is:inline
@@ -45,6 +46,7 @@ const locale = localeOf(Astro.url);
         src="https://cloud.umami.is/script.js"
         data-website-id={PUBLIC_UMAMI_WEBSITE_ID}
         data-domains={Astro.site?.hostname}
+        data-before-send="umamiBeforeSend"
       />
     )}
     <!-- Page transitions: same-document View Transitions, see docs/architecture.md. -->
@@ -59,7 +61,7 @@ const locale = localeOf(Astro.url);
     {locale === defaultLocale && locales.includes("fr") && <LanguageHint />}
     <script>
       import "@/scripts/transition-direction";
-      import "@/scripts/frame-escape";
+      import "@/scripts/desktop-room";
     </script>
   </body>
 </html>
