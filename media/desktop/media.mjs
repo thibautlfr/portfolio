@@ -21,7 +21,7 @@ const quiet = async (page) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       "desktop:tried",
-      JSON.stringify(["badge", "cabinet", "lamp", "lightbar", "monitor", "records"]),
+      JSON.stringify(["badge", "books", "cabinet", "lamp", "lightbar", "monitor", "records"]),
     );
     localStorage.setItem("desktop:settings-hidden", "1");
     localStorage.setItem("umami.disabled", "1");
