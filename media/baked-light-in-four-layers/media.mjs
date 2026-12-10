@@ -1,4 +1,4 @@
-// The figures of the note on Desktop's baked light: the real room, captured from the desktop
+// The figures of the note on desktop's baked light: the real room, captured from the desktop
 // repository's dev server (`pnpm dev --port 5180` there, or DESKTOP_URL), and laid out in the
 // sheet by scene.js.
 //
@@ -10,7 +10,7 @@
 import { fileURLToPath } from "node:url";
 
 const url = process.env.DESKTOP_URL ?? "http://localhost:5180/";
-// A square window: the room fills it, as in Desktop's own link preview.
+// A square window: the room fills it, as in desktop's own link preview.
 const viewport = { width: 900, height: 900 };
 const LAYERS = ["sun", "desk", "lightbar", "lamp"];
 const BLACK = Buffer.from(

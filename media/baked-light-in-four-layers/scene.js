@@ -1,4 +1,4 @@
-// The figures of the note on Desktop's baked light, set as sheets of the site around captures of
+// The figures of the note on desktop's baked light, set as sheets of the site around captures of
 // the real room (media.mjs). Nothing is drawn on the canvas. Shots (`shot` of /media-kit/):
 //   layers  the four lightmaps, each alone in the room, under its file name and its weight.
 //   sum     the same four added up, by day and at night, under the weights of each.
