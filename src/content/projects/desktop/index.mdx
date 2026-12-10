@@ -56,7 +56,7 @@ The room is written in code, in React Three Fiber, from rounded boxes, cylinders
 
 Then `pnpm bake` opens the page in headless Chrome with `?bake=export`, which writes every static part to a glTF file with its transform and role. Blender drops the faces the camera never sees, unwraps a second UV set, bakes direct and indirect light with Cycles, denoises it and writes the room back with Draco. Live parts, like the cat, still cast their shadows in it.
 
-The lightmaps **hold light only, no colour**, so the palettes still work on the baked room. They come in four layers on the same UVs: the sun and the sky, the desk, the lightbar and the VARMBLIXT lamp. A shader adds them up with a weight each: by day the sun at full, at night a faint blue moon and the lamps strong; a click on a lamp fades its layer out. I first had the light follow the hour in La Rochelle, and dropped it: I never liked the dawns and dusks in between.
+The lightmaps **hold light only, no colour**, so the palettes still work on the baked room. They come in [four layers](/notes/baked-light-in-four-layers/) on the same UVs: the sun and the sky, the desk, the lightbar and the VARMBLIXT lamp. A shader adds them up with a weight each: by day the sun at full, at night a faint blue moon and the lamps strong; a click on a lamp fades its layer out. I first had the light follow the hour in La Rochelle, and dropped it: I never liked the dawns and dusks in between.
 
 <Video
   src={light}

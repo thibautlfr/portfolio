@@ -49,7 +49,7 @@ La pièce est écrite en code, en React Three Fiber, avec des boîtes arrondies,
 
 Ensuite, `pnpm bake` ouvre la page dans Chrome sans fenêtre avec `?bake=export`, qui écrit chaque élément statique dans un fichier glTF avec sa transformation et son rôle. Blender retire les faces que la caméra ne voit jamais, déplie un second jeu d'UV, précalcule la lumière directe et indirecte avec Cycles, la débruite et réécrit la pièce en Draco. Les éléments en direct, comme le chat, y projettent quand même leur ombre.
 
-Les lightmaps **ne portent que la lumière, sans couleur**, donc les palettes marchent toujours sur la pièce précalculée. Elles viennent en quatre couches sur les mêmes UV : le soleil et le ciel, le bureau, la lightbar et la lampe VARMBLIXT. Un shader les additionne, chacune avec son poids : de jour le soleil à fond, de nuit une faible lune bleue et les lampes fortes ; un clic sur une lampe éteint sa couche en fondu. J'avais d'abord fait suivre à la lumière l'heure de La Rochelle, et j'y ai renoncé : je n'ai jamais aimé les aubes et les crépuscules entre les deux.
+Les lightmaps **ne portent que la lumière, sans couleur**, donc les palettes marchent toujours sur la pièce précalculée. Elles viennent en [quatre couches](/fr/notes/baked-light-in-four-layers/) sur les mêmes UV : le soleil et le ciel, le bureau, la lightbar et la lampe VARMBLIXT. Un shader les additionne, chacune avec son poids : de jour le soleil à fond, de nuit une faible lune bleue et les lampes fortes ; un clic sur une lampe éteint sa couche en fondu. J'avais d'abord fait suivre à la lumière l'heure de La Rochelle, et j'y ai renoncé : je n'ai jamais aimé les aubes et les crépuscules entre les deux.
 
 <Video
   src={light}
