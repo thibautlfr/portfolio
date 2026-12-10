@@ -9,6 +9,7 @@ Works with: [Raccourci Agency](https://www.raccourci.fr) (Groupe Yoni), [Areti](
 ## Case studies
 
 - [Youbook](https://thibaut-lefrancois.com/work/youbook/): The activity marketplace of French tourism destinations, from the import of every provider's catalogue to one cart and one payment across them.
+- [Desktop](https://thibaut-lefrancois.com/work/desktop/): My home office rebuilt in 3D for the browser, its light baked in Blender, where the monitor runs my real portfolio and the crate plays my favourite records.
 - [Steerkit](https://thibaut-lefrancois.com/work/steerkit/): Craig Reynolds' steering behaviors as small typed functions for JavaScript and Three.js, with no allocation per frame and a live demo for each one.
 - [Ocarina · Songs of Hyrule](https://thibaut-lefrancois.com/work/ocarina/): The ocarina of Ocarina of Time in the browser: the game's notes on a keyboard or a phone, and 21 songs recognized as you play them.
 - [Ocean Heartbeat](https://thibaut-lefrancois.com/work/ocean-heartbeat/): An underwater 3D scene where a heart, a brain and kidneys stand for the ocean's own systems, built overnight for the Nuit de l'Info 2024.
@@ -16,6 +17,7 @@ Works with: [Raccourci Agency](https://www.raccourci.fr) (Groupe Yoni), [Areti](
 
 ## Notes
 
+- [Baking a room's light in four layers, so day, night and lamps are just an addition](https://thibaut-lefrancois.com/notes/baked-light-in-four-layers/): Blender bakes the sun, the desk and two lamps into separate lightmaps on the same UVs. The page adds them up: day, night and lamp switches need no new bake.
 - [One design system for the site and everything I make around it](https://thibaut-lefrancois.com/notes/one-design-system-for-everything-around-me/): The site's tokens also draw its Open Graph images, its favicon and the media of every project. What the system leaves alone matters as much as what it covers.
 - [Bowser Bros: a vertical Mario in C++ and Qt, built in two and a half weeks](https://thibaut-lefrancois.com/notes/bowser-bros-retrospective/): A first-year school game from 2023: four playable versions in two and a half weeks, and the C++ I would write differently today.
 - [My first GLSL shaders: a 3D carousel that bends and splits around the cursor](https://thibaut-lefrancois.com/notes/first-steps-glsl-shaders-threejs/): A sine wave in the vertex shader, an RGB split around the cursor in the fragment shader, and the pixel ratio bug that put the split in the wrong place.
