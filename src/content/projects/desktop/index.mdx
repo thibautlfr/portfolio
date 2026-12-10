@@ -1,0 +1,87 @@
+---
+title: desktop
+summary: My home office rebuilt in 3D for the browser, its light baked in Blender, where the monitor runs my real portfolio and the crate plays my favourite records.
+role: Design and development
+context: personal
+year: 2026
+stack: [TypeScript, React Three Fiber, Three.js, Blender, Cycles, drei, Web Audio, Vite, Vitest]
+cover:
+  src: ./cover.png
+  alt: "The desktop room by day, seen nearly isometric from above on a pale sage ground. On the brick-red wall: two skate decks, two floating shelves, an orange donut lamp, and a walnut desk on black drawer units holding a PC tower, a laptop on an arm, a monitor showing a web page, a pink and black mouse mat and a cream turntable beside a mustard crate of records. On the sage-green wall: a painting and a blue, white and red flag under small black lights, a coral cabinet of game boxes and a cat tree with a black cat on top. A white mesh chair stands on a light oak floor. A taped paper label in the top-left corner reads desktop, above a Day and Night switch."
+gallery:
+  - src: ./night.png
+    alt: "The same room at night on a very dark green ground. The walls are dim and bluish, lit by a red LED strip behind the desk, the glow of the monitor, the orange lamp on the brick wall, two picture lights over the painting and the flag, and a warm strip inside the game cabinet. The label's switch is on Night."
+preview: ./preview.mp4
+links:
+  - { label: The room, url: "https://desktop.thibaut-lefrancois.com", kind: live }
+  - { label: Source on GitHub, url: "https://github.com/thibautlfr/desktop", kind: source }
+decisions:
+  - The room is written in React Three Fiber and baked in Blender from the page's own export, so the code stays its only source.
+  - "Lightmaps hold light only, in four layers the page adds up: day, night, each lamp and every palette share one bake."
+  - "The monitor runs the live portfolio once seated, and a snapshot while the camera moves: browsers redraw a page in 3D poorly."
+  - On phones the portfolio opens flat at the device's width, since its desktop layout shrunk in 3D could not be read.
+figures:
+  items:
+    - { value: 1.07 MB, label: "the baked room, Draco-compressed and without normals, against 1.36 MB with them" }
+    - { value: 2.42 MB, label: "the four light layers together: sun, desk, lightbar and lamp, in WebP" }
+    - { value: 224 s, label: "a full-quality bake on the GPU alone, against 349 s with the CPU added" }
+    - {
+        value: "−36%",
+        label: "on the covers, game boxes, deck graphics and painting served as WebP, 2.29 MB down to 1.45 MB",
+      }
+  source: Measured on the production site on 10 December 2026; bakes at 4096 px and 512 samples on an M1 Pro, from the repository's commits.
+schemaType: WebApplication
+featured: false
+order: 100
+draft: true
+---
+
+import seat from "./preview.mp4";
+import light from "./light.mp4";
+
+## Context
+
+I built desktop after following [Three.js Journey](https://threejs-journey.com/), to take what I had learned into a project of my own, down to the baked light. My portfolio is minimalist on purpose, and **this room is the other way in**: through the monitor of my real desk, among the things I care about. The records I keep coming back to, the game boxes that shaped me, Piplup crocheted for my twentieth birthday, a canvas painted by my uncle. The name plays on both meanings of desktop, the furniture and the screen. The room follows the real one: when my setup changes, it changes here.
+
+## Constraints
+
+- **The finish of Three.js Journey, on a phone too.** Soft shadows and light bouncing off coloured walls are out of reach of real-time lights on a phone GPU, and the room still had to open quickly: about 4 MB arrive before the first image.
+- **A change decided in seconds, a bake in minutes.** A full bake takes about four minutes, and most changes are tried and discarded faster than that.
+- **A room used with a finger.** On a single canvas, a pinch, a drag and a tap have to zoom, move and click without one being read as another.
+- **Real objects.** Each one is a real product at its published dimensions, and I do not model by hand in Blender.
+
+## Approach
+
+The room is written in code, in React Three Fiber, from rounded boxes, cylinders and lathes sized in metres; objects too curved for that are modelled in Blender by script. Every part declares its role: a palette tint, a texture, a glow, or live when it moves. I chose code over a room modelled in Blender because the room keeps changing: moving a shelf is editing one number.
+
+Then `pnpm bake` opens the page in headless Chrome with `?bake=export`, which writes every static part to a glTF file with its transform and role. Blender drops the faces the camera never sees, unwraps a second UV set, bakes direct and indirect light with Cycles, denoises it and writes the room back with Draco. Live parts, like the cat, still cast their shadows in it.
+
+The lightmaps **hold light only, no colour**, so the palettes still work on the baked room. They come in four layers on the same UVs: the sun and the sky, the desk, the lightbar and the VARMBLIXT lamp. A shader adds them up with a weight each: by day the sun at full, at night a faint blue moon and the lamps strong; a click on a lamp fades its layer out. I first had the light follow the hour in La Rochelle, and dropped it: I never liked the dawns and dusks in between.
+
+<Video
+  src={light}
+  label="The room by day turns to night, its lamps and LED strips glowing; the orange lamp on the brick wall goes off, then on again, and day comes back."
+  caption="Night falls, the VARMBLIXT goes off and on, day comes back: each switch eases the shader's weights, over the same four baked layers."
+/>
+
+Changes are tried in a soft real-time render and baked once decided: `--quick` bakes at 1024 px in about 30 s, and Blender is skipped when nothing changed.
+
+The monitor runs **my real portfolio, live**: an iframe laid out at 1280 px and scaled to the panel with drei's `<Html transform>`. A click glides the camera to the chair while the lens widens from the room's 12°. On the way, the panel shows a snapshot, since browsers redraw a page in 3D poorly while it moves; seated, the snapshot fades and the live page takes the mouse. On a phone, that layout could not be read in a 3D panel, so the portfolio opens flat over the scene, at the phone's width.
+
+<Video
+  src={seat}
+  label="A click on the monitor glides the camera from the whole room to the desk, where the portfolio fills the screen, then back out to the room."
+  caption="The glide to the chair takes 2.2 s; the snapshot gives way to the live page once the camera has arrived, and Escape stands up in 1.8 s."
+/>
+
+## Engineering notes
+
+Before the first image, the page loads its script (587 kB compressed), the baked room (1.07 MB) and the four light layers (2.42 MB). Three changes shortened the wait. The room is drawn unlit, from its lightmaps alone, so **its normals were dead weight**: dropping them took `room.glb` from 1.36 MB to 1.07 MB. `index.html` preloads the room, its layers and the Draco decoder with a high fetch priority, so they download while the script loads, and Draco decodes the room while the album covers and game boxes still arrive. Those images moved from JPEG to WebP at quality 80, from 2.29 MB to 1.45 MB, with no difference visible in the room. Meanwhile the loader is drawn by `index.html` itself, before any script runs: the title label, its letters taped on as the files come in.
+
+The bake runs on the GPU only. With the CPU added as a Cycles device it took every core and ran longer, 349 s against 224 s at 4096 px and 512 samples on an M1 Pro.
+
+The touch gestures broke in a way only relatives trying the room on their phones found: after a while, no tap answered any more. **A press released over a label**, or swallowed by a gesture of the browser, was never heard to end, so it stayed counted as down for good, and every later tap looked like the second finger of a pinch. Presses are now tracked in their own module, released anywhere on the page and forgotten when a new gesture starts, and a test covers a press that never heard its release. The same pass made a double tap zoom toward the finger, as on a map, and turned off Safari's own double-tap zoom.
+
+## Outcome
+
+desktop has been online since 7 December 2026, under the MIT licence, the room's images excluded. A visitor can sit at the desk and use my portfolio, put one of ten records on the turntable and hear a 30 s Deezer preview through the sound of a record player, go through the nineteen game boxes in the cabinet, turn my Three.js Conf badge round, and switch day, night and the lamps. Umami counts visits without cookies, with three events: sitting down, a record put on and the cabinet opened. **The room follows the real one**, and will change with my desk.
