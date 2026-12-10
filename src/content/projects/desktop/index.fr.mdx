@@ -1,0 +1,80 @@
+---
+title: Desktop
+summary: "Mon bureau recréé en 3D dans le navigateur, sa lumière précalculée dans Blender, où l'écran affiche mon vrai portfolio et le bac joue mes vinyles préférés."
+role: Design et développement
+cover:
+  alt: "La pièce de desktop de jour, vue presque en isométrie depuis le dessus, sur un fond vert sauge pâle. Sur le mur rouge brique : deux planches de skate, deux étagères flottantes, une lampe orange en forme de donut, et un bureau en noyer sur des caissons noirs, qui porte une tour de PC, un portable sur un bras, un écran qui affiche une page web, un tapis de souris noir et rose et une platine crème à côté d'un bac moutarde de vinyles. Sur le mur vert sauge : un tableau et un drapeau bleu, blanc, rouge sous de petites appliques noires, un meuble corail de boîtes de jeux et un arbre à chat avec un chat noir au sommet. Une chaise blanche en maille se tient sur un parquet de chêne clair. Une étiquette de papier scotchée, en haut à gauche, indique desktop, au-dessus d'un sélecteur Day et Night."
+gallery:
+  - alt: "La même pièce de nuit, sur un fond vert très sombre. Les murs sont sombres et bleutés, éclairés par un ruban LED rouge derrière le bureau, la lueur de l'écran, la lampe orange du mur brique, deux appliques au-dessus du tableau et du drapeau, et un ruban chaud dans le meuble de jeux. Le sélecteur de l'étiquette est sur Night."
+links:
+  - label: La pièce
+  - label: Code source sur GitHub
+decisions:
+  - "La pièce est écrite en React Three Fiber et cuite dans Blender depuis l'export de la page : le code reste sa seule source."
+  - "Les lightmaps ne portent que la lumière, en quatre couches que la page additionne : jour, nuit, lampes et palettes partagent un précalcul."
+  - "Assis, l'écran montre le portfolio en direct, et une capture pendant le trajet : un navigateur redessine mal une page 3D qui bouge."
+  - "Sur téléphone, le portfolio s'ouvre à plat, à la largeur de l'appareil : sa mise en page de bureau réduite en 3D était illisible."
+figures:
+  items:
+    - { value: "1,07 Mo", label: "la pièce précalculée, compressée en Draco et sans normales, contre 1,36 Mo avec" }
+    - { value: "2,42 Mo", label: "les quatre couches de lumière ensemble : soleil, bureau, lightbar et lampe, en WebP" }
+    - {
+        value: "224 s",
+        label: "un précalcul en pleine qualité sur la carte graphique seule, contre 349 s en ajoutant le processeur",
+      }
+    - {
+        value: "−36 %",
+        label: "sur les pochettes, jaquettes, graphiques des planches et le tableau servis en WebP, de 2,29 à 1,45 Mo",
+      }
+  source: "Mesuré sur le site en production le 10 décembre 2026 ; précalculs à 4 096 px et 512 échantillons sur un M1 Pro, d'après les commits du dépôt."
+---
+
+import seat from "./preview.mp4";
+import light from "./light.mp4";
+
+## Contexte
+
+J'ai construit desktop après avoir suivi [Three.js Journey](https://threejs-journey.com/), pour emmener ce que j'y avais appris dans un projet à moi, jusqu'à la lumière précalculée. Mon portfolio est minimaliste à dessein, et **cette pièce est l'autre porte d'entrée** : par l'écran de mon vrai bureau, au milieu des choses qui comptent pour moi. Les vinyles sur lesquels je reviens sans cesse, les boîtes des jeux qui m'ont construit, Tiplouf en crochet, offert pour mes vingt ans, une toile peinte par mon oncle. Le nom joue sur les deux sens de « desktop », le meuble et l'écran. La pièce suit la vraie : quand mon setup change, il change ici.
+
+## Contraintes
+
+- **La finition de Three.js Journey, sur téléphone aussi.** Des ombres douces et une lumière qui rebondit sur des murs colorés sont hors de portée de lumières en temps réel sur le GPU d'un téléphone, et la pièce devait quand même s'ouvrir vite : environ 4 Mo arrivent avant la première image.
+- **Un changement décidé en quelques secondes, un précalcul en quelques minutes.** Un précalcul complet prend environ quatre minutes, et la plupart des changements sont essayés et écartés plus vite que ça.
+- **Une pièce qui s'utilise au doigt.** Sur un seul canvas, un pincement, un glissé et un tap doivent zoomer, déplacer et cliquer sans que l'un soit pris pour l'autre.
+- **De vrais objets.** Chacun est un vrai produit à ses dimensions publiées, et je ne modélise pas à la main dans Blender.
+
+## Approche
+
+La pièce est écrite en code, en React Three Fiber, avec des boîtes arrondies, des cylindres et des tours mesurés en mètres ; les objets trop courbes pour ça sont modélisés dans Blender par script. Chaque élément déclare son rôle : une teinte de la palette, une texture, une lueur, ou « en direct » quand il bouge. J'ai préféré le code à une pièce modélisée dans Blender parce que la pièce change sans cesse : déplacer une étagère, c'est modifier un nombre.
+
+Ensuite, `pnpm bake` ouvre la page dans Chrome sans fenêtre avec `?bake=export`, qui écrit chaque élément statique dans un fichier glTF avec sa transformation et son rôle. Blender retire les faces que la caméra ne voit jamais, déplie un second jeu d'UV, précalcule la lumière directe et indirecte avec Cycles, la débruite et réécrit la pièce en Draco. Les éléments en direct, comme le chat, y projettent quand même leur ombre.
+
+Les lightmaps **ne portent que la lumière, sans couleur**, donc les palettes marchent toujours sur la pièce précalculée. Elles viennent en [quatre couches](/fr/notes/baked-light-in-four-layers/) sur les mêmes UV : le soleil et le ciel, le bureau, la lightbar et la lampe VARMBLIXT. Un shader les additionne, chacune avec son poids : de jour le soleil à fond, de nuit une faible lune bleue et les lampes fortes ; un clic sur une lampe éteint sa couche en fondu. J'avais d'abord fait suivre à la lumière l'heure de La Rochelle, et j'y ai renoncé : je n'ai jamais aimé les aubes et les crépuscules entre les deux.
+
+<Video
+  src={light}
+  label="La pièce passe du jour à la nuit, ses lampes et ses rubans LED allumés ; la lampe orange du mur brique s'éteint, puis se rallume, et le jour revient."
+  caption="La nuit tombe, la VARMBLIXT s'éteint et se rallume, le jour revient : chaque bascule fait glisser les poids du shader, sur les mêmes quatre couches précalculées."
+/>
+
+Les changements s'essaient dans un rendu doux en temps réel et se précalculent une fois décidés : `--quick` précalcule à 1 024 px en 30 s environ, et Blender est sauté quand rien n'a changé.
+
+L'écran affiche **mon vrai portfolio, en direct** : une iframe mise en page à 1 280 px et ramenée à la taille de l'écran avec `<Html transform>` de drei. Un clic fait glisser la caméra jusqu'à la chaise pendant que la focale s'ouvre depuis les 12° de la pièce. En chemin, l'écran montre une capture, car un navigateur redessine mal une page en 3D qui bouge ; une fois assis, la capture s'efface et la vraie page prend la souris. Sur téléphone, cette mise en page était illisible dans un écran en 3D, donc le portfolio s'ouvre à plat par-dessus la scène, à la largeur du téléphone.
+
+<Video
+  src={seat}
+  label="Un clic sur l'écran fait glisser la caméra de la pièce entière jusqu'au bureau, où le portfolio remplit l'écran, puis la ramène à la pièce."
+  caption="Le trajet jusqu'à la chaise dure 2,2 s ; la capture laisse place à la vraie page une fois la caméra arrivée, et Échap ramène à la pièce en 1,8 s."
+/>
+
+## Notes d'ingénierie
+
+Avant la première image, la page charge son script (587 ko compressé), la pièce précalculée (1,07 Mo) et les quatre couches de lumière (2,42 Mo). Trois changements ont raccourci l'attente. La pièce est dessinée sans éclairage, à partir de ses seules lightmaps, donc **ses normales étaient du poids mort** : les retirer a fait passer `room.glb` de 1,36 Mo à 1,07 Mo. `index.html` précharge la pièce, ses couches et le décodeur Draco avec une priorité haute, pour qu'ils se téléchargent pendant que le script se charge, et Draco décode la pièce pendant que les pochettes et les jaquettes arrivent encore. Ces images sont passées du JPEG au WebP en qualité 80, de 2,29 Mo à 1,45 Mo, sans différence visible dans la pièce. Pendant ce temps, le loader est dessiné par `index.html` lui-même, avant tout script : l'étiquette du titre, dont les lettres se scotchent à mesure que les fichiers arrivent.
+
+Le précalcul tourne sur la carte graphique seule. Avec le processeur ajouté comme périphérique Cycles, il prenait tous les cœurs et durait plus longtemps, 349 s contre 224 s à 4 096 px et 512 échantillons sur un M1 Pro.
+
+Les gestes au doigt se sont cassés d'une façon que seuls des proches qui essayaient la pièce sur leur téléphone ont trouvée : au bout d'un moment, plus aucun tap ne répondait. **Une pression relâchée sur une étiquette**, ou avalée par un geste du navigateur, n'était jamais entendue se terminer : elle restait comptée comme posée pour de bon, et chaque tap suivant ressemblait au second doigt d'un pincement. Les pressions sont désormais suivies dans leur propre module, relâchées n'importe où sur la page et oubliées quand un nouveau geste commence, et un test couvre une pression dont le relâchement n'a jamais été entendu. Le même passage a fait zoomer le double tap vers le doigt, comme sur une carte, et coupé le zoom au double tap de Safari.
+
+## Résultat
+
+desktop est en ligne depuis le 7 décembre 2026, sous licence MIT, sans les images de la pièce. On peut s'asseoir au bureau et utiliser mon portfolio, poser l'un des dix vinyles sur la platine et écouter un extrait Deezer de 30 s avec le son d'une platine, passer en revue les dix-neuf boîtes de jeux du meuble, retourner mon badge de la Three.js Conf, et basculer le jour, la nuit et les lampes. Umami compte les visites sans cookies, avec trois événements : s'asseoir, poser un disque et ouvrir le meuble. **La pièce suit la vraie**, et changera avec mon bureau.
