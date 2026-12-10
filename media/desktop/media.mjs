@@ -1,5 +1,5 @@
-// Desktop's media: the room captured and set in the sheet. The room's look is the point, so
-// nothing is redrawn. The captures run against the Desktop repository's dev server (`pnpm dev
+// desktop's media: the room captured and set in the sheet. The room's look is the point, so
+// nothing is redrawn. The captures run against the desktop repository's dev server (`pnpm dev
 // --port 5180` there, or DESKTOP_URL), which draws the same baked room as the live site and
 // sends nothing to Umami. Every object is marked as tried, so no glint crosses a capture, and the
 // settings panel of the dev build is hidden.
