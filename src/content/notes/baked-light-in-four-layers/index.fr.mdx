@@ -1,0 +1,83 @@
+---
+title: "Précalculer une pièce en quatre couches de lumière que la page additionne"
+description: "Blender cuit le soleil, le bureau et deux lampes dans des lightmaps séparées, sur les mêmes UV. La page les additionne : jour, nuit et lampes sans recuire."
+---
+
+import layers from "./layers.png";
+import dayNight from "./day-night.png";
+
+La lumière de [desktop](/fr/work/desktop/), mon vrai bureau recréé en 3D, est précalculée dans Blender : des ombres douces, des ombres de contact sous les meubles, le rouge du mur en brique qui rebondit sur le sol. Mais une lightmap fige un moment, et je voulais la pièce de jour et de nuit, avec une lightbar et une lampe qu'un visiteur peut éteindre. Je cuis donc chaque source à part, dans quatre lightmaps qui partagent les mêmes UV, et la page les additionne avec un poids pour chacune. La nuit et les interrupteurs ne sont qu'un changement de poids, et Blender ne tourne plus jamais.
+
+## Une lumière sans couleur
+
+Le premier choix est venu avant les couches. Cycles peut cuire la passe diffuse sans sa passe de couleur : ce qui arrive dans l'image, c'est la lumière qui atteint chaque surface, directe et indirecte, avec ses ombres et sa teinte, mais sans la couleur propre de la surface. La page la multiplie par la couleur de la pièce, qui vient toujours de la palette. Les palettes que j'ai essayées pour choisir les murs ont continué de marcher sur la pièce précalculée, et c'est cette même séparation qui rend les couches possibles : les lumières de plusieurs sources s'additionnent, et la couleur s'applique une seule fois, sur la somme.
+
+## Quatre couches sur un seul dépliage
+
+`scripts/bake.py` importe la pièce exportée par la page, donne à chaque objet un second jeu d'UV en un seul dépliage, et cuit quatre fois dessus :
+
+- **sun** : une lumière principale chaude venue de l'avant gauche, un léger contre-jour rose venu de la droite, et un ciel qui passe de l'ivoire en haut au ton du parquet en chêne en bas ;
+- **desk** : la lueur de l'écran, le ruban LED rose derrière le plateau, celui du meuble de jeux et les appliques au-dessus du tableau et du drapeau ;
+- **lightbar** : la barre lumineuse posée sur l'écran, avec un faisceau étroit qui n'éclaire que le plateau ;
+- **lamp** : la VARMBLIXT, le donut de verre orange d'IKEA, comme une lumière ponctuelle douce à l'intérieur de son verre.
+
+Entre deux cuissons, tout ce qui n'appartient pas à la couche s'éteint : ses lumières sont masquées au rendu, et l'émission des objets lumineux passe à zéro.
+
+```python
+def light_only(layer):
+    sun = layer == "sun"
+    for obj in sun_lights:
+        obj.hide_render = not sun
+    for name, objects in lamp_lights.items():
+        for obj in objects:
+            obj.hide_render = name != layer
+    background.inputs["Strength"].default_value = sky_strength if sun else 0
+    for mat in glowing:
+        mine = GLOW_LAYER.get(mat.get("tint"), "desk") == layer
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Emission Strength"].default_value = glow_strength[mat.name] if mine else 0
+```
+
+Comme le dépliage est le même pour les quatre, un texel d'une couche et le même texel d'une autre décrivent le même point de la même surface. Chaque couche est débruitée, divisée par 2 pour qu'une lampe puisse éclairer plus fort que le blanc tout en tenant sur 8 bits, et écrite en WebP : 2,4 Mo pour les quatre à 4 096 px.
+
+<Figure
+  src={layers}
+  alt="Quatre vues de la même pièce isométrique sur une planche de deux par deux, chacune sous le nom de fichier d'une lightmap. light-sun.webp : la pièce de jour sur un fond vert sauge pâle, éclairée uniformément, des ombres douces sous le bureau et la chaise. light-desk.webp : la pièce de nuit sur un fond vert très sombre, une lueur rouge sur le mur en brique derrière le bureau, une lumière chaude sur le tableau et le drapeau venue de deux petites appliques au-dessus, et la lumière de l'écran sur le sol. light-lightbar.webp : la pièce presque noire, seul le plateau sous l'écran est éclairé. light-lamp.webp : la lampe de verre orange sur le mur en brique éclaire la pièce en orange, la chaise projette une longue ombre sur le sol."
+  caption="Chaque couche seule dans la pièce, les trois autres lightmaps remplacées par du noir. L'écran, les rubans et le verre de la lampe sont dessinés sans éclairage, donc ils brillent sur chaque vue : seule la lumière qu'ils projettent est dans la couche."
+/>
+
+## L'addition dans le shader
+
+La pièce précalculée est dessinée sans éclairage avec `MeshBasicMaterial`, qui lit déjà une `lightMap` sur le second jeu d'UV. La couche du soleil prend cette place, les trois autres suivent en uniforms, et `onBeforeCompile` réécrit la ligne qui lit la lightmap :
+
+```glsl
+vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
+lightMapTexel.rgb = lightMapTexel.rgb * sunTint
+  + texture2D( deskMap, vLightMapUv ).rgb * weights.x
+  + texture2D( lightbarMap, vLightMapUv ).rgb * weights.y
+  + texture2D( lampMap, vLightMapUv ).rgb * weights.z;
+```
+
+Les uniforms sont un seul objet partagé par tous les matériaux précalculés, donc une seule affectation rallume toute la pièce. De jour, la couche du soleil est à 1 et les lampes à 0,3, assez pour voir les rubans sans qu'ils concurrencent le soleil. De nuit, la couche du soleil devient un clair de lune, teinté `#5068b4` au cinquième de sa force, et les lampes montent à 1,3. Un clic sur la molette de la lightbar ou sur la VARMBLIXT met son poids à 0, et chaque image rapproche les uniforms de leur cible, donc un interrupteur s'estompe en 0,35 s environ. Tout cela coûte trois lectures de texture de plus par pixel.
+
+<Figure
+  src={dayNight}
+  alt="La pièce deux fois, côte à côte. À gauche, de jour sur un fond vert sauge pâle : des murs rouge brique et vert sauge dans une lumière du jour uniforme. À droite, de nuit sur un fond vert très sombre : des murs sombres et bleutés, éclairés par un ruban rouge derrière le bureau, l'écran, la lampe orange et deux appliques chaudes."
+  caption="Les quatre mêmes couches avec deux jeux de poids. Rien n'est recuit entre les deux."
+/>
+
+## La version qui suivait l'heure
+
+La première version avait deux couches, le soleil et le ciel d'un côté, toutes les lampes de l'autre, pondérées par la hauteur du soleil sur La Rochelle à l'heure qu'il était. Ça marchait, et je n'ai jamais aimé les aubes et les crépuscules entre les deux. Le même jour, c'est devenu un simple choix entre le jour et la nuit, qui suit le thème du système du visiteur jusqu'à ce qu'il en choisisse un sur le titre. C'est en séparant alors la couche des lampes en trois que la lightbar et la VARMBLIXT ont eu leurs interrupteurs.
+
+## Le précalcul en pratique
+
+Cycles cuit objet par objet, et chaque objet est un passage sur toute l'image. La pièce compte des centaines d'objets, alors le script en fusionne une copie en un seul maillage, avec les mêmes UV, masque les originaux et cuit la copie. Objet par objet, la cuisson prenait 12 minutes, là où la copie fusionnée prenait 30 secondes, quand j'ai mis le précalcul en place.
+
+Le GPU seul est plus rapide que le GPU et le CPU ensemble. Avec le CPU activé comme périphérique Cycles à côté du GPU, un précalcul complet (4 096 px, 512 échantillons) prenait 349 s et les dix cœurs de mon M1 Pro. Sur le GPU seul, il prend 224 s, et le Mac reste utilisable pendant ce temps.
+
+Blender 5.1 plantait sur ma machine quand Metal mettait en cache ses noyaux compilés. Mettre `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` dans l'environnement du processus Blender a réglé le problème.
+
+Un précalcul complet prend environ quatre minutes, donc je ne cuis qu'une fois un changement décidé. J'essaie les changements dans un rendu doux en direct qui se met à jour tout de suite, je les vérifie avec un précalcul rapide (1 024 px, 32 échantillons, 30 s environ), et je cuis en pleine qualité avant de publier. Le script prend l'empreinte de la pièce exportée, du script de précalcul et de la qualité, et saute Blender quand rien n'a changé.
+
+Vous pouvez allumer et éteindre les lampes vous-même sur [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com) : la molette est sous l'écran, la lampe au-dessus de la platine.

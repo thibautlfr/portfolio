@@ -1,0 +1,87 @@
+---
+title: "Baking a room's light in four layers, so day, night and lamps are just an addition"
+description: "Blender bakes the sun, the desk and two lamps into separate lightmaps on the same UVs. The page adds them up: day, night and lamp switches need no new bake."
+pubDate: 2026-12-10
+tags: [threejs, blender, lightmaps, webgl]
+draft: false
+featured: false
+---
+
+import layers from "./layers.png";
+import dayNight from "./day-night.png";
+
+The light in [desktop](/work/desktop/), my real desk rebuilt in 3D, is baked in Blender: soft shadows, contact shadows under the furniture, the brick wall's red bouncing onto the floor. A lightmap freezes one moment, though, and I wanted the room by day and at night, with a lightbar and a lamp a visitor can switch off. So I bake each source on its own, in four lightmaps that share the same UVs, and the page adds them up with a weight for each. Night and the switches are a change of weights, and Blender never runs again.
+
+## Light without colour
+
+The first choice came before the layers. Cycles can bake the diffuse pass without its colour pass: what lands in the image is the light reaching each surface, direct and indirect, with its shadows and its tint, but none of the surface's own colour. The page multiplies it with the colour of the part, which still comes from the room's palette. The palettes I tried while choosing the walls kept working on the baked room, and the same split is what makes the layers possible: light from several sources adds up, and the colour is applied once, on the sum.
+
+## Four layers on one unwrap
+
+`scripts/bake.py` imports the room exported by the page, gives every part a second UV set in a single unwrap, and bakes four times on it:
+
+- **sun**: a warm key light from the front left, a faint pink fill from the right, and a sky that goes from ivory above to the oak floor's tone below;
+- **desk**: the monitor's glow, the pink LED strip behind the worktop, the strip in the game cabinet and the picture lights over the painting and the flag;
+- **lightbar**: the light bar on the monitor, with a narrow beam that only lights the worktop;
+- **lamp**: the VARMBLIXT, IKEA's orange glass doughnut, as a soft point light inside its glass.
+
+Between two bakes, everything that does not belong to the layer goes dark: its lights are hidden from the render, and the parts that glow have their emission set to zero.
+
+```python
+def light_only(layer):
+    sun = layer == "sun"
+    for obj in sun_lights:
+        obj.hide_render = not sun
+    for name, objects in lamp_lights.items():
+        for obj in objects:
+            obj.hide_render = name != layer
+    background.inputs["Strength"].default_value = sky_strength if sun else 0
+    for mat in glowing:
+        mine = GLOW_LAYER.get(mat.get("tint"), "desk") == layer
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Emission Strength"].default_value = glow_strength[mat.name] if mine else 0
+```
+
+Since the unwrap is the same for the four, a texel of one layer and the same texel of another describe the same spot of the same surface. Each layer is denoised, divided by 2 so a lamp can light brighter than white and still fit in 8 bits, and written as a WebP: 2.4 MB for the four at 4096 px.
+
+<Figure
+  src={layers}
+  alt="Four views of the same isometric room in a two by two sheet, each under a lightmap's file name. light-sun.webp: the room by day on a pale sage ground, evenly lit, soft shadows under the desk and the chair. light-desk.webp: the room at night on a very dark green ground, a red glow on the brick wall behind the desk, warm light on the painting and the flag from two small lights above them, and the monitor's light on the floor. light-lightbar.webp: the room almost black, only the worktop under the monitor lit. light-lamp.webp: the orange glass lamp on the brick wall lighting the room in orange, the chair throwing a long shadow on the floor."
+  caption="Each layer alone in the room, the three other lightmaps replaced by black. The monitor, the strips and the lamp's glass are drawn unlit, so they glow in every view: only the light they throw is in the layer."
+/>
+
+## The addition in the shader
+
+The baked room is drawn unlit with `MeshBasicMaterial`, which already samples a `lightMap` on the second UV set. The sun layer goes in that slot, the three others ride along as uniforms, and `onBeforeCompile` rewrites the line that reads the lightmap:
+
+```glsl
+vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
+lightMapTexel.rgb = lightMapTexel.rgb * sunTint
+  + texture2D( deskMap, vLightMapUv ).rgb * weights.x
+  + texture2D( lightbarMap, vLightMapUv ).rgb * weights.y
+  + texture2D( lampMap, vLightMapUv ).rgb * weights.z;
+```
+
+The uniforms are one object shared by every baked material, so one assignment relights the whole room. By day the sun layer is at 1 and the lamps at 0.3, enough to see the strips without them competing with the sun. At night the sun layer turns into moonlight, tinted `#5068b4` at a fifth of its strength, and the lamps go up to 1.3. A click on the lightbar's knob or on the VARMBLIXT sets its weight to 0, and each frame eases the uniforms toward their target, so a switch fades in about 0.35 s. The cost of all this is three more texture reads per pixel.
+
+<Figure
+  src={dayNight}
+  alt="The room twice, side by side. Left, by day on a pale sage ground: brick-red and sage-green walls in even daylight. Right, at night on a very dark green ground: the walls dim and bluish, lit by a red strip behind the desk, the monitor, the orange lamp and two warm picture lights."
+  caption="The same four layers with two sets of weights. Nothing is baked again between the two."
+/>
+
+## The version that followed the clock
+
+The first version had two layers, sun and sky on one side and every lamp on the other, weighted by the height of the sun over La Rochelle at the current hour. It worked, and I never liked the dawns and dusks in between. The same day it became a plain choice between day and night, following the visitor's system theme until they pick one on the title. Splitting the lamp layer in three at that point is what gave the lightbar and the VARMBLIXT their switches.
+
+## Baking it in practice
+
+Cycles bakes object by object, and each object is a pass over the whole image. The room is hundreds of parts, so the script joins a copy of them into one mesh, with the same UVs, hides the originals and bakes the copy. Baking part by part took 12 minutes where the joined copy took 30 seconds, when I first set the bake up.
+
+The GPU alone is faster than the GPU and the CPU together. With the CPU enabled as a Cycles device next to the GPU, a full bake (4096 px, 512 samples) took 349 s and all ten cores of my M1 Pro. On the GPU alone it takes 224 s, and the Mac stays usable meanwhile.
+
+Blender 5.1 crashed on my machine when Metal cached its compiled kernels. Setting `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` in the environment of the Blender process made it go away.
+
+A full bake takes about four minutes, so I only bake once a change is decided. I try changes in a live soft render that updates at once, check them with a quick bake (1024 px, 32 samples, about 30 s), and bake at full quality before publishing. The script fingerprints the exported room, the bake script and the quality, and skips Blender when nothing changed.
+
+You can switch the lamps yourself on [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com): the knob is under the monitor, the lamp above the turntable.
