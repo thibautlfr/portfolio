@@ -2,6 +2,7 @@
 title: "Baking a room's light in four layers, so day, night and lamps are just an addition"
 description: "Blender bakes the sun, the desk and two lamps into separate lightmaps on the same UVs. The page adds them up: day, night and lamp switches need no new bake."
 pubDate: 2026-12-10
+updatedDate: 2026-12-14
 tags: [threejs, blender, lightmaps, webgl]
 draft: false
 featured: false
@@ -42,13 +43,19 @@ def light_only(layer):
         bsdf.inputs["Emission Strength"].default_value = glow_strength[mat.name] if mine else 0
 ```
 
-Since the unwrap is the same for the four, a texel of one layer and the same texel of another describe the same spot of the same surface. Each layer is denoised, divided by 2 so a lamp can light brighter than white and still fit in 8 bits, and written as a WebP: 2.4 MB for the four at 4096 px.
+Since the unwrap is the same for the four, a texel of one layer and the same texel of another describe the same spot of the same surface. Each layer is denoised, divided by 2 so a lamp can light brighter than white and still fit in 8 bits, and written as a WebP: 1.0 MB for the four at 2048 px.
 
 <Figure
   src={layers}
   alt="Four views of the same isometric room in a two by two sheet, each under a lightmap's file name. light-sun.webp: the room by day on a pale sage ground, evenly lit, soft shadows under the desk and the chair. light-desk.webp: the room at night on a very dark green ground, a red glow on the brick wall behind the desk, warm light on the painting and the flag from two small lights above them, and the monitor's light on the floor. light-lightbar.webp: the room almost black, only the worktop under the monitor lit. light-lamp.webp: the orange glass lamp on the brick wall lighting the room in orange, the chair throwing a long shadow on the floor."
   caption="Each layer alone in the room, the three other lightmaps replaced by black. The monitor, the strips and the lamp's glass are drawn unlit, so they glow in every view: only the light they throw is in the layer."
 />
+
+## 2048 px, not 4096
+
+I first baked the layers at 4096 px, until a comment on LinkedIn asked what they cost in GPU memory. A WebP is small on the network, but the GPU never sees one: the browser decodes the image and three.js uploads it uncompressed, as RGBA at 8 bits a channel, 4 bytes a texel. At 4096 px that is 4096 × 4096 × 4 bytes, 64 MiB a layer and 256 MiB for the four. Mipmaps are off, since a blurred level would bleed one island of the atlas into its neighbours at grazing angles, so there is no extra third on top. At 2048 px a layer takes 16 MiB: **64 MiB for the four, a quarter of the memory**, and the download went from 2.4 MB to 1.0 MB.
+
+The light is soft, so the resolution had little to carry. I compared the room baked at 4096, 2048 and 1024 px and could not see a difference, even zoomed in. I stopped at 2048 because at 1024 only 1.5 px would be left between the islands of the atlas. A GPU-compressed format such as KTX2 would go lower still, but it needs a transcoder in the page and one more step in the bake, and the 2048 px WebP files need neither.
 
 ## The addition in the shader
 
@@ -78,10 +85,10 @@ The first version had two layers, sun and sky on one side and every lamp on the 
 
 Cycles bakes object by object, and each object is a pass over the whole image. The room is hundreds of parts, so the script joins a copy of them into one mesh, with the same UVs, hides the originals and bakes the copy. Baking part by part took 12 minutes where the joined copy took 30 seconds, when I first set the bake up.
 
-The GPU alone is faster than the GPU and the CPU together. With the CPU enabled as a Cycles device next to the GPU, a full bake (4096 px, 512 samples) took 349 s and all ten cores of my M1 Pro. On the GPU alone it takes 224 s, and the Mac stays usable meanwhile.
+The GPU alone is faster than the GPU and the CPU together. With the CPU enabled as a Cycles device next to the GPU, a full bake (4096 px at the time, 512 samples) took 349 s and all ten cores of my M1 Pro. On the GPU alone it took 224 s, and the Mac stays usable meanwhile.
 
 Blender 5.1 crashed on my machine when Metal cached its compiled kernels. Setting `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` in the environment of the Blender process made it go away.
 
-A full bake takes about four minutes, so I only bake once a change is decided. I try changes in a live soft render that updates at once, check them with a quick bake (1024 px, 32 samples, about 30 s), and bake at full quality before publishing. The script fingerprints the exported room, the bake script and the quality, and skips Blender when nothing changed.
+A full bake at 2048 px still takes about two and a half minutes, so I only bake once a change is decided. I try changes in a live soft render that updates at once, check them with a quick bake (1024 px, 32 samples, about 30 s), and bake at full quality before publishing. The script fingerprints the exported room, the bake script and the quality, and skips Blender when nothing changed.
 
 You can switch the lamps yourself on [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com): the knob is under the monitor, the lamp above the turntable.
