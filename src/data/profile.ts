@@ -88,7 +88,7 @@ export const profile = {
   },
   /** Shown above the email in the hero; leave it undefined when not taking missions. */
   availability: "Available for missions now" as string | undefined,
-  mobility: "Remote across France, on-site in Bordeaux, La Rochelle, Niort and around",
+  mobility: "Remote across France, on-site in La Rochelle, Niort and around, Bordeaux a few days a month",
   languages: ["French", "English"],
   /** Published under public/cv/; the link stays hidden while this is undefined. */
   cvPath: "/cv/thibaut-lefrancois-cv.pdf" as string | undefined,
@@ -124,7 +124,8 @@ const french = {
   positioning:
     "Je construis des plateformes web qui tournent en production, et je soigne ce que les gens voient. Java/Kotlin côté serveur, TypeScript, Vue et React côté navigateur.",
   availability: "Disponible pour des missions dès maintenant" as string | undefined,
-  mobility: "Télétravail partout en France, sur site à Bordeaux, La Rochelle, Niort et alentours",
+  mobility:
+    "Télétravail partout en France, sur site à La Rochelle, Niort et alentours, Bordeaux quelques jours par mois",
   languages: ["Français", "Anglais"],
   cvPath: "/cv/thibaut-lefrancois-cv-fr.pdf" as string | undefined,
   portraitAlt:

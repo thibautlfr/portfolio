@@ -29,7 +29,7 @@ A rigorous engineer with taste. The frame (layout, type, rhythm, structure) stay
 
 ## Operating Context
 
-- Based in La Rochelle, France. Remote across France, on-site in Bordeaux, Niort and around. Paris is negotiable case by case and is not written on the site.
+- Based in La Rochelle, France. Remote across France, on-site in La Rochelle, Niort and around; Bordeaux only a few days a month (since 2026-12-15). Paris is negotiable case by case and is not written on the site.
 - Contact is direct email only: no form, no booking widget.
 - Content is English only. File names, folders and URL slugs are English.
 - Content is added by dropping one file (plus colocated assets) per project, experiment, artwork or note.

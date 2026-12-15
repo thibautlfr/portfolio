@@ -17,8 +17,9 @@ CDN="https://cdn.jsdelivr.net/fontsource/fonts"
 VERSION="5.3.0"
 # English and French: ASCII, Latin-1 (é, ç, à...), Œ œ, typographic quotes, en dash, bullet, ellipsis, euro.
 LATIN="U+0020-007E,U+00A0-00FF,U+0152-0153,U+2013,U+2018-201F,U+2022,U+2026,U+20AC"
-# The mono only sets data (stack names, dates, coordinates): ASCII and the degree sign.
-DATA="U+0020-007E,U+00B0,U+00B7"
+# The mono sets data (stack names, dates, coordinates). French dates carry accents
+# (décembre, février, août), so it gets the same Latin set as the text faces.
+DATA="$LATIN"
 # Strings set in a single face: their files only need these glyphs.
 WORDMARK="Thibaut Lefrançois"
 EMAIL="hello@thibaut-lefrancois.com"
