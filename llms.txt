@@ -1,6 +1,6 @@
 # Thibaut Lefrançois
 
-> Freelance full-stack developer based in La Rochelle, France. Remote across France, on-site in Bordeaux, La Rochelle, Niort and around. I build web platforms that run in production, and I sweat the parts people see. Java/Kotlin on the server, TypeScript, Vue and React in the browser.
+> Freelance full-stack developer based in La Rochelle, France. Remote across France, on-site in La Rochelle, Niort and around, Bordeaux a few days a month. I build web platforms that run in production, and I sweat the parts people see. Java/Kotlin on the server, TypeScript, Vue and React in the browser.
 
 Contact: hello@thibaut-lefrancois.com. Languages: French, English.
 Stack: Kotlin, Java, TypeScript, Vue, React, Astro, Angular, Three.js, WebGL, Ktor, Spring Boot, PostgreSQL, Temporal, Docker, Kubernetes.
