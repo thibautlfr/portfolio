@@ -1,20 +1,20 @@
 ---
 title: "Précalculer une pièce en quatre couches de lumière que la page additionne"
-description: "Blender cuit le soleil, le bureau et deux lampes dans des lightmaps séparées, sur les mêmes UV. La page les additionne : jour, nuit et lampes sans recuire."
+description: "Blender bake le soleil, le bureau et deux lampes dans des lightmaps séparées, sur les mêmes UV. La page les additionne : jour, nuit et lampes sans rebaker."
 ---
 
 import layers from "./layers.png";
 import dayNight from "./day-night.png";
 
-La lumière de [desktop](/fr/work/desktop/), mon vrai bureau recréé en 3D, est précalculée dans Blender : des ombres douces, des ombres de contact sous les meubles, le rouge du mur en brique qui rebondit sur le sol. Mais une lightmap fige un moment, et je voulais la pièce de jour et de nuit, avec une lightbar et une lampe qu'un visiteur peut éteindre. Je cuis donc chaque source à part, dans quatre lightmaps qui partagent les mêmes UV, et la page les additionne avec un poids pour chacune. La nuit et les interrupteurs ne sont qu'un changement de poids, et Blender ne tourne plus jamais.
+La lumière de [desktop](/fr/work/desktop/), mon vrai bureau recréé en 3D, est précalculée dans Blender : des ombres douces, des ombres de contact sous les meubles, le rouge du mur en brique qui rebondit sur le sol. Mais une lightmap fige un moment, et je voulais la pièce de jour et de nuit, avec une lightbar et une lampe qu'un visiteur peut éteindre. Je bake donc chaque source à part, dans quatre lightmaps qui partagent les mêmes UV, et la page les additionne avec un poids pour chacune. La nuit et les interrupteurs ne sont qu'un changement de poids, et Blender ne tourne plus jamais.
 
 ## Une lumière sans couleur
 
-Le premier choix est venu avant les couches. Cycles peut cuire la passe diffuse sans sa passe de couleur : ce qui arrive dans l'image, c'est la lumière qui atteint chaque surface, directe et indirecte, avec ses ombres et sa teinte, mais sans la couleur propre de la surface. La page la multiplie par la couleur de la pièce, qui vient toujours de la palette. Les palettes que j'ai essayées pour choisir les murs ont continué de marcher sur la pièce précalculée, et c'est cette même séparation qui rend les couches possibles : les lumières de plusieurs sources s'additionnent, et la couleur s'applique une seule fois, sur la somme.
+Le premier choix est venu avant les couches. Cycles peut baker la passe diffuse sans sa passe de couleur : ce qui arrive dans l'image, c'est la lumière qui atteint chaque surface, directe et indirecte, avec ses ombres et sa teinte, mais sans la couleur propre de la surface. La page la multiplie par la couleur de la pièce, qui vient toujours de la palette. Les palettes que j'ai essayées pour choisir les murs ont continué de marcher sur la pièce précalculée, et c'est cette même séparation qui rend les couches possibles : les lumières de plusieurs sources s'additionnent, et la couleur s'applique une seule fois, sur la somme.
 
 ## Quatre couches sur un seul dépliage
 
-`scripts/bake.py` importe la pièce exportée par la page, donne à chaque objet un second jeu d'UV en un seul dépliage, et cuit quatre fois dessus :
+`scripts/bake.py` importe la pièce exportée par la page, donne à chaque objet un second jeu d'UV en un seul dépliage, et bake quatre fois dessus :
 
 - **sun** : une lumière principale chaude venue de l'avant gauche, un léger contre-jour rose venu de la droite, et un ciel qui passe de l'ivoire en haut au ton du parquet en chêne en bas ;
 - **desk** : la lueur de l'écran, le ruban LED rose derrière le plateau, celui du meuble de jeux et les appliques au-dessus du tableau et du drapeau ;
@@ -48,9 +48,9 @@ Comme le dépliage est le même pour les quatre, un texel d'une couche et le mê
 
 ## 2 048 px plutôt que 4 096
 
-J'ai d'abord cuit les couches à 4 096 px, jusqu'à ce qu'un commentaire sur LinkedIn demande ce qu'elles coûtaient en mémoire graphique. Un WebP est léger sur le réseau, mais le GPU n'en voit jamais : le navigateur décode l'image et three.js l'envoie sans compression, en RGBA à 8 bits par canal, 4 octets par texel. À 4 096 px, cela fait 4 096 × 4 096 × 4 octets, 64 Mio par couche et 256 Mio pour les quatre. Les mipmaps sont désactivées, puisqu'un niveau flou ferait baver un îlot de l'atlas sur ses voisins aux angles rasants, donc pas de tiers en plus. À 2 048 px, une couche prend 16 Mio : **64 Mio pour les quatre, le quart de la mémoire**, et le téléchargement est passé de 2,4 Mo à 1,0 Mo.
+J'ai d'abord baké les couches à 4 096 px, jusqu'à ce qu'un commentaire sur LinkedIn demande ce qu'elles coûtaient en mémoire graphique. Un WebP est léger sur le réseau, mais le GPU n'en voit jamais : le navigateur décode l'image et three.js l'envoie sans compression, en RGBA à 8 bits par canal, 4 octets par texel. À 4 096 px, cela fait 4 096 × 4 096 × 4 octets, 64 Mio par couche et 256 Mio pour les quatre. Les mipmaps sont désactivées, puisqu'un niveau flou ferait baver un îlot de l'atlas sur ses voisins aux angles rasants, donc pas de tiers en plus. À 2 048 px, une couche prend 16 Mio : **64 Mio pour les quatre, le quart de la mémoire**, et le téléchargement est passé de 2,4 Mo à 1,0 Mo.
 
-La lumière est douce, donc la résolution avait peu à porter. J'ai comparé la pièce cuite à 4 096, 2 048 et 1 024 px sans voir de différence, même en zoomant. Je me suis arrêté à 2 048 parce qu'à 1 024, il ne resterait que 1,5 px entre les îlots de l'atlas. Un format compressé pour le GPU comme le KTX2 descendrait plus bas, mais il demande un transcodeur dans la page et une étape de plus au précalcul, et les WebP à 2 048 px n'ont besoin ni de l'un ni de l'autre.
+La lumière est douce, donc la résolution avait peu à porter. J'ai comparé la pièce bakée à 4 096, 2 048 et 1 024 px sans voir de différence, même en zoomant. Je me suis arrêté à 2 048 parce qu'à 1 024, il ne resterait que 1,5 px entre les îlots de l'atlas. Un format compressé pour le GPU comme le KTX2 descendrait plus bas, mais il demande un transcodeur dans la page et une étape de plus au précalcul, et les WebP à 2 048 px n'ont besoin ni de l'un ni de l'autre.
 
 ## L'addition dans le shader
 
@@ -69,7 +69,7 @@ Les uniforms sont un seul objet partagé par tous les matériaux précalculés, 
 <Figure
   src={dayNight}
   alt="La pièce deux fois, côte à côte. À gauche, de jour sur un fond vert sauge pâle : des murs rouge brique et vert sauge dans une lumière du jour uniforme. À droite, de nuit sur un fond vert très sombre : des murs sombres et bleutés, éclairés par un ruban rouge derrière le bureau, l'écran, la lampe orange et deux appliques chaudes."
-  caption="Les quatre mêmes couches avec deux jeux de poids. Rien n'est recuit entre les deux."
+  caption="Les quatre mêmes couches avec deux jeux de poids. Rien n'est rebaké entre les deux."
 />
 
 ## La version qui suivait l'heure
@@ -78,12 +78,12 @@ La première version avait deux couches, le soleil et le ciel d'un côté, toute
 
 ## Le précalcul en pratique
 
-Cycles cuit objet par objet, et chaque objet est un passage sur toute l'image. La pièce compte des centaines d'objets, alors le script en fusionne une copie en un seul maillage, avec les mêmes UV, masque les originaux et cuit la copie. Objet par objet, la cuisson prenait 12 minutes, là où la copie fusionnée prenait 30 secondes, quand j'ai mis le précalcul en place.
+Cycles bake objet par objet, et chaque objet est un passage sur toute l'image. La pièce compte des centaines d'objets, alors le script en fusionne une copie en un seul maillage, avec les mêmes UV, masque les originaux et bake la copie. Objet par objet, le bake prenait 12 minutes, là où la copie fusionnée prenait 30 secondes, quand j'ai mis le précalcul en place.
 
 Le GPU seul est plus rapide que le GPU et le CPU ensemble. Avec le CPU activé comme périphérique Cycles à côté du GPU, un précalcul complet (4 096 px à l'époque, 512 échantillons) prenait 349 s et les dix cœurs de mon M1 Pro. Sur le GPU seul, il prenait 224 s, et le Mac reste utilisable pendant ce temps.
 
 Blender 5.1 plantait sur ma machine quand Metal mettait en cache ses noyaux compilés. Mettre `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` dans l'environnement du processus Blender a réglé le problème.
 
-Un précalcul complet à 2 048 px prend encore deux minutes et demie environ, donc je ne cuis qu'une fois un changement décidé. J'essaie les changements dans un rendu doux en direct qui se met à jour tout de suite, je les vérifie avec un précalcul rapide (1 024 px, 32 échantillons, 30 s environ), et je cuis en pleine qualité avant de publier. Le script prend l'empreinte de la pièce exportée, du script de précalcul et de la qualité, et saute Blender quand rien n'a changé.
+Un précalcul complet à 2 048 px prend encore deux minutes et demie environ, donc je ne bake qu'une fois un changement décidé. J'essaie les changements dans un rendu doux en direct qui se met à jour tout de suite, je les vérifie avec un précalcul rapide (1 024 px, 32 échantillons, 30 s environ), et je bake en pleine qualité avant de publier. Le script prend l'empreinte de la pièce exportée, du script de précalcul et de la qualité, et saute Blender quand rien n'a changé.
 
 Vous pouvez allumer et éteindre les lampes vous-même sur [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com) : la molette est sous l'écran, la lampe au-dessus de la platine.
