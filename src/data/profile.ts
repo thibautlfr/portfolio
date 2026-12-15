@@ -124,7 +124,8 @@ const french = {
   positioning:
     "Je construis des plateformes web qui tournent en production, et je soigne ce que les gens voient. Java/Kotlin côté serveur, TypeScript, Vue et React côté navigateur.",
   availability: "Disponible pour des missions dès maintenant" as string | undefined,
-  mobility: "Télétravail partout en France, sur site à La Rochelle, Niort et alentours, Bordeaux quelques jours par mois",
+  mobility:
+    "Télétravail partout en France, sur site à La Rochelle, Niort et alentours, Bordeaux quelques jours par mois",
   languages: ["Français", "Anglais"],
   cvPath: "/cv/thibaut-lefrancois-cv-fr.pdf" as string | undefined,
   portraitAlt:
