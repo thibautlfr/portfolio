@@ -1,0 +1,60 @@
+---
+title: Keep the Badge
+summary: The 145 README badges of For the Badge, kept online at the same paths, with a tool that fixes a README in the browser.
+role: Design and development
+context: open-source
+year: 2026
+stack: [TypeScript, Astro, SVG, Cloudflare Pages, Vitest]
+cover:
+  src: ./cover.png
+  alt: 'The Keep the Badge home page in a white frame. Its title fills the width like a giant badge, "Keep the" in dark letters on orange and "Badge" in heavy white letters on a deeper orange. Below, a short text announces that the badges of forthebadge.com disappear on December 31, 2026, beside a broken image labelled "If you do nothing" and an orange "Built with" heart badge labelled "Once fixed". Under them, a form asks for a README and offers three replacements.'
+links:
+  - { label: The site, url: "https://badges.thibaut-lefrancois.com", kind: live }
+  - { label: Source on GitHub, url: "https://github.com/thibautlfr/keep-the-badge", kind: source }
+decisions:
+  - Every badge keeps the path it had, so changing the domain is the whole migration.
+  - Static files on a free plan that refuses requests past its quota, so the site can never send a bill.
+  - Custom badges are drawn as outlines, since an SVG shown in an `<img>` cannot load a web font.
+  - The tool can also copy the files into the repository, so nobody has to rely on my hosting.
+schemaType: WebApplication
+featured: false
+order: 60
+draft: false
+---
+
+import replacements from "./replacements.png";
+
+## Context
+
+[For the Badge](https://github.com/andrewsbarbaro/for-the-badge) has given READMEs their decorative badges, "Built with love" and the like, since 2014. Its founder, Andrew Fernandes Sbarbaro, funded it alone for twelve years, then announced that the hosted images would stop on 31 December 2026, and left the code and the badges open source. **A README that still points at them then shows broken images.** GitHub's search found 16,928 Markdown files with the address on 22 December 2026. Shields.io, whose badges are far more common, is not affected.
+
+## Constraints
+
+- **No running cost.** I maintain it alone, so it has to stay up without a bill to pay or a server to look after.
+- **Addresses I cannot edit.** They sit in other people's repositories, so each one has to work once its domain is changed.
+- **A single visit.** A maintainer comes once, to fix a broken image: no account, and a pasted README stays in the browser.
+- **Input from strangers.** A custom badge is drawn from a query string that anyone can write.
+
+## Approach
+
+**The badges keep their paths**, so a search and replace on the domain is enough. The site is static, built with Astro, and writes each of the 145 files at both addresses the original gave it. I chose Cloudflare Pages over GitHub Pages because static requests are unlimited there, and because its free plan refuses requests past a quota instead of billing them. One function draws the custom badges, whose combinations are endless. It stops at 100,000 a day, until midnight UTC, and the 145 badges do not depend on it.
+
+The migration is a TypeScript module with no access to the page or the file system. It looks for addresses in plain text rather than parsing Markdown, since READMEs also hold HTML. It repairs what had already stopped working, such as the old PNG versions, and lists the addresses it leaves alone. The tool **also offers two ways to do without me**: the SVG files to keep in the repository, or the closest Shields.io badges.
+
+<Figure
+  src={replacements}
+  alt='Three rows, each with a "Made with Python" badge on the left. "From Keep the Badge": the red badge, at badges.thibaut-lefrancois.com/images/badges/made-with-python.svg. "Saved in the repository": the same badge, at .github/badges/made-with-python.svg. "From Shields.io": a similar badge in other letters, at an img.shields.io address that holds its words and colours.'
+  caption="The same forthebadge.com address after each of the three replacements, as the migration module writes it."
+/>
+
+## Engineering notes
+
+An SVG shown in an `<img>` cannot load a web font, so the words of a custom badge used to appear in whatever font the reader had. I draw each letter as an outline, taken in advance from Roboto and Montserrat, and **the badge looks the same on every machine**. The outlines cover Latin letters. Other scripts stay text, on an estimated width.
+
+Nothing from the query string is pasted into the SVG as it comes: colours have to match a pattern, sizes are clamped, icons are looked up by name and the remaining text is escaped. A test sends markup through the parameters and checks that none of it comes out.
+
+I collected 370 different addresses from public READMEs and made them a test, which **fails if 5% of them or more are not recognised**. Another check compares the files with the list of every badge ever served, so that none can be renamed or deleted by mistake.
+
+## Outcome
+
+Keep the Badge has been online since 22 December 2026, free and under the MIT licence, with a generator for new badges that also reads the old custom addresses. The badges are the work of For the Badge's contributors, and **the project is independent**: it is neither affiliated with the original nor its official successor. Its pages carry no tracking script, so I have no visitor count to give.
