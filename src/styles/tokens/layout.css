@@ -13,6 +13,9 @@
 
     /* Artworks hang at one height, each at its own ratio; the minimum keeps a 4:5 poster within a phone cell. */
     --artwork-height: clamp(18rem, 90vw, 28rem);
+
+    /* The cover that follows the cursor over the list of projects. */
+    --project-reel-width: clamp(20rem, 30vw, 28rem);
     --border-width-hairline: 1px;
     --border-hairline: var(--border-width-hairline) solid var(--color-line);
 
@@ -42,6 +45,10 @@
 
     /* A card's link spread over the card, above its media. */
     --layer-card-link: 1;
+
+    /* The cover following the cursor over the list of projects: above the footer it can reach
+       over, under the breadcrumb trail. */
+    --layer-project-reel: 1;
 
     /* A page snapshot that must cover the other one during a transition. */
     --layer-transition-top: 1;

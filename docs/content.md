@@ -36,11 +36,11 @@ Lists of objects are matched item by item, in the English order: `links` and `fi
 
 Every collection has these three, which drive the home page without touching code.
 
-| Field      | Type    | Default | Purpose                                                                                             |
-| ---------- | ------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `featured` | boolean | `false` | Shown on the home page. Every published project and note has its own page either way.               |
-| `order`    | integer | `100`   | Position on the home page, lowest first. Ties fall back to the slug. Use steps of 10 to leave room. |
-| `draft`    | boolean | `false` | Never published, never listed. Templates start as drafts.                                           |
+| Field      | Type    | Default | Purpose                                                                                                                                                      |
+| ---------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `featured` | boolean | `false` | Shown on the home page: four projects at most, the rest are on `/work/`, which lists them all. Every published project and note has its own page either way. |
+| `order`    | integer | `100`   | Position on the home page and on `/work/`, lowest first. Ties fall back to the slug. Use steps of 10 to leave room.                                          |
+| `draft`    | boolean | `false` | Never published, never listed. Templates start as drafts.                                                                                                    |
 
 ## Images and video
 

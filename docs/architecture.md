@@ -36,7 +36,7 @@ src/
 │   ├── ui/                   # Small shared pieces: Sheet, Cell, Media, LoopMedia, ZoomMedia, ScrambleText, FactList, TagList, CodeText, ArticleBody, SectionIndex
 │   ├── design-system/        # Parts of the design system page: ColorRole, ContrastPair, TokenList
 │   ├── home/                 # One component per home section: Hero, WorkSection, ProjectRow, AboutSection, TestimonialSection, PlaygroundSection, ArtworkSection, NotesSection, ContactSection
-│   ├── project/              # Case study parts: ProjectBrief (decisions and figures)
+│   ├── project/              # Case study parts: ProjectBrief (decisions and figures), ProjectIndex (the list of every project)
 │   ├── note/                 # NoteListItem
 │   ├── mdx/                  # Components available inside MDX bodies: Figure, Video
 │   └── demos/                # Live demos, each imported by the one entry it belongs to: LensDemo
@@ -54,6 +54,7 @@ src/
 ├── scripts/                  # Client-side behaviour, one folder or module per feature
 │   ├── hero-shader/          # boot.ts (inlined by the build, decides when), index.ts, renderer.ts, warp.frag
 │   ├── loop-video.ts         # Project and playground previews: play on mouse hover or keyboard focus
+│   ├── project-index.ts      # The list of projects: the cover follows the cursor and slides to the next one
 │   ├── scramble.ts           # Mono data resolves when pointed at (handles, coordinates)
 │   ├── lens-demo/            # The 3D carousel's fragment shader, live, its uniforms on sliders
 │   ├── back-link.ts          # A breadcrumb back to the previous page acts as history.back()
@@ -72,6 +73,7 @@ src/
     ├── [...locale]/          # Every page served in both languages: English at the root, French under /fr/
     │   ├── index.astro
     │   ├── legal-notice.astro
+    │   ├── work/index.astro  # Every project; the home page shows the featured ones
     │   ├── work/[slug].astro
     │   ├── notes/index.astro
     │   └── notes/[slug].astro
@@ -134,6 +136,7 @@ As little as possible. Each script is isolated, justified here, and loaded as la
 | `ClientRouter`         | Page transitions that do not flash                                         | Module on every page (5.7 KB)                                                                                                                               | 6 KB gzip   |
 | `hero-shader`          | The signature domain warp                                                  | Boot step minified and inlined by the build (no request); the module (2.6 KB) after `load`, the largest paint and idle                                      | 6 KB gzip   |
 | `loop-video`           | Project and playground previews on hover                                   | Module, on pages with a preview                                                                                                                             | 1 KB gzip   |
+| `project-index`        | The cover of the project pointed at, on the list of projects               | Module, `/work/` only; does nothing until a mouse or the keyboard reaches a row                                                                             | 1.5 KB gzip |
 | `scramble`             | Handles and coordinates resolve on hover                                   | Module, home page and design system page                                                                                                                    | 1 KB gzip   |
 | `back-link`            | A breadcrumb back restores the previous page                               | Module                                                                                                                                                      | 1 KB gzip   |
 | `transition-direction` | A step up the tree transitions as a step back                              | Module on every page                                                                                                                                        | 0.5 KB gzip |
