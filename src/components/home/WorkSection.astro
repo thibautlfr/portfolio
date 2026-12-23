@@ -1,31 +1,60 @@
 ---
 import type { CollectionEntry } from "astro:content";
 
+import Cell from "@/components/ui/Cell.astro";
 import SectionTitle from "@/components/ui/SectionTitle.astro";
 import Sheet from "@/components/ui/Sheet.astro";
+import { localeOf, localizePath } from "@/i18n/locales";
+import { useTranslations } from "@/i18n/ui";
 
 import ProjectRow from "./ProjectRow.astro";
 
 interface Props {
   title: string;
   projects: CollectionEntry<"projects">[];
+  /** Every published project, shown here or not: the count on the links to the full list. */
+  total: number;
 }
 
-const { title, projects } = Astro.props;
+const { title, projects, total } = Astro.props;
+const locale = localeOf(Astro.url);
+const t = useTranslations(locale);
+const list = localizePath("/work/", locale);
+const count = String(total);
 ---
 
 <Sheet aria-labelledby="work-title">
-  <SectionTitle id="work-title">{title}</SectionTitle>
+  <SectionTitle id="work-title">
+    {title}
+    <a slot="aside" class="tap" href={list}>
+      {t("work.all", { count })}
+    </a>
+  </SectionTitle>
   <ol role="list" class="rows">
     {projects.map((project) => (
       <ProjectRow {project} />
     ))}
   </ol>
+  <Cell class="all card">
+    <p>
+      <a class="card-link" href={list}>
+        {t("work.seeAll", { count })}
+      </a>
+    </p>
+  </Cell>
 </Sheet>
 
 <style>
   .rows {
     display: grid;
     grid-column: 1 / -1;
+  }
+
+  /* The way on after the last project, at the size of a project's title. */
+  .all {
+    padding-block: var(--space-8);
+    font-family: var(--font-title);
+    font-size: var(--font-size-step-2);
+    font-weight: var(--font-weight-title);
   }
 </style>

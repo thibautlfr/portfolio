@@ -60,6 +60,7 @@ const locale = localeOf(Astro.url);
 const t = useTranslations(locale);
 const profile = localProfile(locale);
 const home = localizePath("/", locale);
+const list = localizePath("/work/", locale);
 const site = Astro.site ?? Astro.url;
 const url = new URL(localizePath(`/work/${project.id}/`, locale), site).href;
 const source = links.find((link) => link.kind === "source");
@@ -85,6 +86,7 @@ const source = links.find((link) => link.kind === "source");
     }),
     breadcrumbs([
       { name: profile.name, url: new URL(home, site).href },
+      { name: t("projects.title"), url: new URL(list, site).href },
       { name: title, url },
     ]),
   ]}
@@ -92,7 +94,10 @@ const source = links.find((link) => link.kind === "source");
 >
   <article class="page">
     <Sheet as="div">
-      <Breadcrumbs items={[{ label: profile.name, href: home }, { label: title }]} {locales} />
+      <Breadcrumbs
+        items={[{ label: profile.name, href: home }, { label: t("projects.title"), href: list }, { label: title }]}
+        {locales}
+      />
       <Cell as="header" class:list={["title-block", { "has-cover": cover }]}>
         <div class="intro">
           <h1>{title}</h1>
