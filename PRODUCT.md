@@ -55,7 +55,7 @@ A rigorous engineer with taste. The frame (layout, type, rhythm, structure) stay
 - Portrait, black and white, studio, smiling (`~/Documents/assets/photo_real.jpg`).
 - Drawn avatar with halftone hair (`~/Documents/assets/photo_draw.png`).
 - Posters: Feel Your Boobs (Pink October, 2160×2700) and Save My Mind (2376×3360).
-- Main projects: Youbook (client SaaS, booking platform for tourism, microservices, OCTO standard, embeddable widgets; no code, numbers or competitor names may be shown, wording under client validation), Steerkit (open source steering behaviors library, demos), Ocarina · Songs of Hyrule (playable ocarina in the browser), Ocean Heartbeat (Nuit de l'Info 2024, winner of the "On veut du gros pixel" challenge).
+- Main projects: Youbook (client SaaS, booking platform for tourism, microservices, OCTO standard, embeddable widgets; no code, numbers or competitor names may be shown, wording under client validation), Steerkit (open source steering behaviors library, demos), Ocarina (playable ocarina in the browser), Ocean Heartbeat (Nuit de l'Info 2024, winner of the "On veut du gros pixel" challenge).
 - Playground: Trinity (WebGL album flip), 3D Carousel (first shaders).
 - Absent: project screenshots and videos, final project texts, testimonials, client logos, metrics. Do not invent any of them.
 
