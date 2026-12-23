@@ -1,0 +1,201 @@
+---
+// Every project on one page. With a mouse on a wide screen it is a list of names, and the cover
+// of the one pointed at follows the cursor (project-index.ts); anywhere else, where nothing can
+// be hovered, each project is a card that shows its cover.
+import type { CollectionEntry } from "astro:content";
+
+import LoopMedia from "@/components/ui/LoopMedia.astro";
+import Media from "@/components/ui/Media.astro";
+import TagList from "@/components/ui/TagList.astro";
+import { localeOf, localizePath } from "@/i18n/locales";
+import { useTranslations } from "@/i18n/ui";
+import { formatContext } from "@/lib/format";
+import { resolveVideo } from "@/lib/media";
+
+interface Props {
+  projects: CollectionEntry<"projects">[];
+}
+
+// The stack is listed most important first: what tells projects apart comes before the tooling,
+// and six tags hold on two lines, no taller than the name beside them.
+const TAGS = 6;
+
+const { projects } = Astro.props;
+const locale = localeOf(Astro.url);
+const t = useTranslations(locale);
+---
+
+<div class="index" data-project-index>
+  <ol role="list" class="entries">
+    {projects.map(({ id, data }) => (
+      <li class="entry card" data-project-entry>
+        {data.cover && (
+          <div class="entry-cover">
+            <Media src={data.cover.src} alt={data.cover.alt} ratio="16 / 10" sizes="(width >= 60rem) 50vw, 100vw" />
+          </div>
+        )}
+        <h2 class="entry-title">
+          <a class="card-link" href={localizePath(`/work/${id}/`, locale)}>
+            {data.title}
+          </a>
+        </h2>
+        <p class="entry-summary">{data.summary}</p>
+        <div class="entry-facts">
+          <p>{formatContext(t(`context.${data.context}`), data.year)}</p>
+          {data.award && <p class="entry-award">{data.award}</p>}
+        </div>
+        <div class="entry-stack">
+          <TagList items={data.stack.slice(0, TAGS)} />
+        </div>
+      </li>
+    ))}
+  </ol>
+  <!-- The covers again, stacked in one frame that slides from one to the next. Decorative: the
+       list already names every project. -->
+  <div class="reel" aria-hidden="true" data-project-reel>
+    <div class="strip">
+      {projects.map(({ id, data }) => (
+        <div data-project-frame>
+          {data.cover && (
+            <LoopMedia
+              src={data.cover.src}
+              alt=""
+              ratio="16 / 10"
+              sizes="28rem"
+              loop={data.preview && resolveVideo("projects", id, data.preview)}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script>
+  import "@/scripts/project-index";
+</script>
+
+<style>
+  .index {
+    position: relative;
+    grid-column: 1 / -1;
+  }
+
+  .entries {
+    display: grid;
+  }
+
+  .entry {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+    border-inline-end: var(--border-hairline);
+    border-block-end: var(--border-hairline);
+    background: var(--color-surface);
+  }
+
+  .entry-cover {
+    margin-block-end: var(--space-2);
+  }
+
+  .entry-title {
+    font-size: var(--font-size-step-2);
+  }
+
+  .entry-title a {
+    --link-rest: 0;
+  }
+
+  .entry-summary {
+    max-inline-size: var(--layout-measure);
+  }
+
+  .entry-facts {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-step-minus-1);
+  }
+
+  .entry-award {
+    color: var(--color-text);
+  }
+
+  .reel {
+    display: none;
+  }
+
+  @media (width >= 60rem) {
+    .entries {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 60rem) and (hover: hover) and (pointer: fine) {
+    .entries {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .entry {
+      grid-template-columns: repeat(var(--layout-columns), minmax(0, 1fr));
+      align-items: center;
+      gap: var(--space-6);
+      padding-block: var(--space-6);
+    }
+
+    .entry-cover,
+    .entry-summary {
+      display: none;
+    }
+
+    .entry-title {
+      grid-column: 1 / span 6;
+      font-size: var(--font-size-step-4);
+      transition: color var(--duration-quick) var(--ease-snap);
+    }
+
+    .entry-facts {
+      grid-column: span 2;
+    }
+
+    .entry-stack {
+      grid-column: span 4;
+    }
+
+    /* The other names step back while one is pointed at. */
+    .entries:hover .entry:not(:hover) .entry-title {
+      color: var(--color-text-muted);
+    }
+
+    /* Placed by its centre, at the point the script keeps in --reel-x and --reel-y. */
+    .reel {
+      display: block;
+      position: absolute;
+      inset: 0 auto auto 0;
+      z-index: var(--layer-project-reel);
+      inline-size: var(--project-reel-width);
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border: var(--border-hairline);
+      border-color: var(--color-accent);
+      background: var(--color-ground);
+      opacity: 0;
+      pointer-events: none;
+      translate: calc(var(--reel-x, 0px) - 50%) calc(var(--reel-y, 0px) - 50%);
+      transition: opacity var(--duration-quick) var(--ease-snap);
+    }
+
+    .reel[data-active] {
+      opacity: 1;
+    }
+
+    .strip {
+      block-size: 100%;
+      translate: 0 calc(var(--reel-index, 0) * -100%);
+    }
+
+    /* Only between two projects: the first one pointed at is already in the frame. */
+    .reel[data-active] .strip {
+      transition: translate var(--duration-page) var(--ease-out);
+    }
+  }
+</style>

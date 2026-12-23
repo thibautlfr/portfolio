@@ -36,7 +36,7 @@ A rigorous engineer with taste. The frame (layout, type, rhythm, structure) stay
 
 ## Capabilities and Constraints
 
-- Pages: home (self-sufficient, rich), `/work/[slug]` case studies, `/notes` and `/notes/[slug]`, `/legal-notice/`, 404.
+- Pages: home (self-sufficient, rich), `/work` (every project) and `/work/[slug]` case studies, `/notes` and `/notes/[slug]`, `/legal-notice/`, 404.
 - Light theme only at launch. Tokens are semantic so a dark theme can be added later.
 - Zero client JavaScript by default. One ambient WebGL2 shader in the hero, loaded after LCP, paused off-screen, frozen under reduced motion, with a pause control.
 - Targets: Lighthouse 100 in all four categories on mobile, CLS 0, LCP under 1.5 s on simulated 4G, WCAG 2.2 AA. CI blocks a pull request only past 2 s of LCP, so noise and the first-round-trip step never fail it; the 1.5 s target is checked at the final audit (see `lighthouserc.cjs`).
@@ -55,7 +55,7 @@ A rigorous engineer with taste. The frame (layout, type, rhythm, structure) stay
 - Portrait, black and white, studio, smiling (`~/Documents/assets/photo_real.jpg`).
 - Drawn avatar with halftone hair (`~/Documents/assets/photo_draw.png`).
 - Posters: Feel Your Boobs (Pink October, 2160×2700) and Save My Mind (2376×3360).
-- Main projects: Youbook (client SaaS, booking platform for tourism, microservices, OCTO standard, embeddable widgets; no code, numbers or competitor names may be shown, wording under client validation), Steerkit (open source steering behaviors library, demos), Ocarina · Songs of Hyrule (playable ocarina in the browser), Ocean Heartbeat (Nuit de l'Info 2024, winner of the "On veut du gros pixel" challenge).
+- Main projects: Youbook (client SaaS, booking platform for tourism, microservices, OCTO standard, embeddable widgets; no code, numbers or competitor names may be shown, wording under client validation), Steerkit (open source steering behaviors library, demos), Ocarina (playable ocarina in the browser), Ocean Heartbeat (Nuit de l'Info 2024, winner of the "On veut du gros pixel" challenge).
 - Playground: Trinity (WebGL album flip), 3D Carousel (first shaders).
 - Absent: project screenshots and videos, final project texts, testimonials, client logos, metrics. Do not invent any of them.
 

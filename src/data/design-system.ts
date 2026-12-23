@@ -137,6 +137,7 @@ export const layoutUse: Record<string, string> = {
   "--layout-measure-wide": "Case study bodies beside their section titles, about 75 characters.",
   "--hero-shader-height": "The shader cell's height.",
   "--artwork-height": "Artworks hang at one height, each at its own ratio.",
+  "--project-reel-width": "The cover that follows the cursor over the list of projects.",
   "--border-width-hairline": "The hairline's width.",
   "--border-hairline": "The line on every cell edge.",
   "--border-hairline-overlap": "Pulls a cell onto the hairline above it, so its own top line covers that one.",
@@ -150,6 +151,7 @@ export const layoutUse: Record<string, string> = {
   "--layer-hint": "Stacking: the one-time language hint covers the pinned breadcrumb.",
   "--layer-skip-link": "Stacking: the skip link covers everything.",
   "--layer-card-link": "Stacking: a card's link, spread over its media.",
+  "--layer-project-reel": "Stacking: the cover following the cursor over the list of projects covers the footer.",
   "--layer-transition-top": "Stacking: the page snapshot that covers the other during a transition.",
 };
 

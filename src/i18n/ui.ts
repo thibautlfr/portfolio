@@ -39,6 +39,8 @@ const en = {
   "hero.mobility": "Mobility",
   "hero.stack": "Stack",
   "work.title": "Selected work",
+  "work.all": "All projects ({count})",
+  "work.seeAll": "See all {count} projects",
   "about.title": "About",
   "about.teamTitle": "Inside your team",
   "about.teamText":
@@ -66,6 +68,10 @@ const en = {
   "contact.socials": "Elsewhere online",
 
   // Case study
+  "projects.title": "Projects",
+  "projects.description":
+    "Every project with its case study: client work, open source, side projects and a hackathon, from web platforms to 3D scenes.",
+  "projects.intro": "{count} projects, each with its case study.",
   "work.titleSuffix": "case study",
   "work.next": "Next case study",
   "work.decisions": "Decisions",
@@ -169,6 +175,8 @@ const fr: Record<UiKey, string> = {
   "hero.mobility": "Mobilité",
   "hero.stack": "Stack",
   "work.title": "Projets choisis",
+  "work.all": "Tous les projets ({count})",
+  "work.seeAll": "Voir les {count} projets",
   "about.title": "À propos",
   "about.teamTitle": "Dans votre équipe",
   "about.teamText":
@@ -195,6 +203,10 @@ const fr: Record<UiKey, string> = {
   "contact.title": "Un projet ou une mission en tête\u202f?",
   "contact.socials": "Ailleurs en ligne",
 
+  "projects.title": "Projets",
+  "projects.description":
+    "Tous les projets et leur étude de cas : travail client, open source, projets personnels et hackathon, de la plateforme web à la scène 3D.",
+  "projects.intro": "{count} projets, chacun avec son étude de cas.",
   "work.titleSuffix": "étude de cas",
   "work.next": "Étude de cas suivante",
   "work.decisions": "Décisions",

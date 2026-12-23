@@ -1,0 +1,62 @@
+---
+import ProjectIndex from "@/components/project/ProjectIndex.astro";
+import Breadcrumbs from "@/components/site/Breadcrumbs.astro";
+import Cell from "@/components/ui/Cell.astro";
+import Sheet from "@/components/ui/Sheet.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { localProfile } from "@/data/profile";
+import { getLocalizedCollection } from "@/i18n/content";
+import { localeOf, localeStaticPaths, locales, localizePath } from "@/i18n/locales";
+import { useTranslations } from "@/i18n/ui";
+import { selectPublished } from "@/lib/content";
+import { breadcrumbs } from "@/lib/seo/json-ld";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = localeOf(Astro.url);
+const t = useTranslations(locale);
+const profile = localProfile(locale);
+const home = localizePath("/", locale);
+const projects = selectPublished(await getLocalizedCollection("projects", locale));
+const site = Astro.site ?? Astro.url;
+---
+
+<BaseLayout
+  title={`${t("projects.title")} · ${profile.name}`}
+  description={t("projects.description")}
+  jsonLd={[
+    breadcrumbs([
+      { name: profile.name, url: new URL(home, site).href },
+      { name: t("projects.title"), url: new URL(Astro.url.pathname, site).href },
+    ]),
+  ]}
+  {locales}
+>
+  <div class="page">
+    <Sheet aria-labelledby="projects-title">
+      <Breadcrumbs items={[{ label: profile.name, href: home }, { label: t("projects.title") }]} {locales} />
+      <Cell as="header" class="title-block">
+        <h1 id="projects-title">{t("projects.title")}</h1>
+        <p>{t("projects.intro", { count: String(projects.length) })}</p>
+      </Cell>
+      <ProjectIndex {projects} />
+    </Sheet>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    padding-block-start: var(--layout-gutter);
+  }
+
+  .title-block {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: var(--space-8);
+  }
+
+  h1 {
+    font-size: var(--font-size-step-5);
+    line-height: var(--line-height-tight);
+  }
+</style>
