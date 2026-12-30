@@ -76,9 +76,9 @@ export const profile = {
   name: "Thibaut Lefrançois",
   givenName: "Thibaut",
   familyName: "Lefrançois",
-  role: "Freelance full-stack developer",
+  role: "Freelance full-stack product engineer",
   positioning:
-    "I build web platforms that run in production, and I sweat the parts people see. Java/Kotlin on the server, TypeScript, Vue and React in the browser.",
+    "I start from the need, design the product and take it to production, from the server to the interface. Java/Kotlin, TypeScript, Vue and React.",
   email: "hello@thibaut-lefrancois.com",
   location: {
     city: "La Rochelle",
@@ -120,9 +120,9 @@ export const profile = {
 /** What reads differently in French. Everything else (names, links, stack, legal) is the same
     in both languages. */
 const french = {
-  role: "Développeur full-stack freelance",
+  role: "Product engineer full-stack freelance",
   positioning:
-    "Je construis des plateformes web qui tournent en production, et je soigne ce que les gens voient. Java/Kotlin côté serveur, TypeScript, Vue et React côté navigateur.",
+    "Je pars du besoin, je conçois le produit et je le mets en production, du serveur à l'interface. Java/Kotlin, TypeScript, Vue et React.",
   availability: "Disponible pour des missions dès maintenant" as string | undefined,
   mobility:
     "Télétravail partout en France, sur site à La Rochelle, Niort et alentours, Bordeaux quelques jours par mois",

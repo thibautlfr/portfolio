@@ -19,7 +19,7 @@ Both audiences carry equal weight. Each must understand within ten seconds who T
 
 ## Product Purpose
 
-Personal portfolio of Thibaut Lefrançois, freelance full-stack developer. It converts the two audiences above into an email. It also shows the creative half of his work (Three.js, shaders, graphic design, painting, drawing) without letting it blur the professional offer. The site and its repository are themselves proof of competence: performance, accessibility, SEO and code quality are part of the pitch.
+Personal portfolio of Thibaut Lefrançois, freelance full-stack product engineer. It converts the two audiences above into an email. It also shows the creative half of his work (Three.js, shaders, graphic design, painting, drawing) without letting it blur the professional offer. The site and its repository are themselves proof of competence: performance, accessibility, SEO and code quality are part of the pitch.
 
 Success: a prospect sends an email to `hello@thibaut-lefrancois.com`.
 

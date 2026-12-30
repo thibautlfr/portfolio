@@ -1,6 +1,6 @@
 # thibaut-lefrancois.com
 
-Portfolio of Thibaut Lefrançois, freelance full-stack developer. A static [Astro](https://astro.build) site: the case studies, notes, playground and posters are content files; the site around them is a small, typed, tested codebase built to score 100 on Lighthouse and to read well.
+Portfolio of Thibaut Lefrançois, freelance full-stack product engineer. A static [Astro](https://astro.build) site: the case studies, notes, playground and posters are content files; the site around them is a small, typed, tested codebase built to score 100 on Lighthouse and to read well.
 
 ## Getting started
 
