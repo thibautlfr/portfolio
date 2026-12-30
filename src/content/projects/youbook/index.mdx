@@ -20,10 +20,10 @@ gallery:
 links:
   - { label: Youbook on Raccourci's site, url: "https://www.raccourci.fr/nos-produits/youbook/", kind: live }
 decisions:
-  - Every connector fills in one shared import skeleton, so a forgotten field no longer compiles and removals are handled once.
-  - Each destination's import settings live in one tool and travel with each run, instead of environment variables redeployed.
-  - The browser sends identifiers only. Prices are read again from the provider on the server, so nobody pays a price they wrote.
-  - The cart's id is the workflow's id, so a second click finds the payment already running instead of starting another.
+  - Every connector fills in the same import skeleton, so a forgotten field no longer compiles and removals are handled once.
+  - Each destination's import settings are in one tool and go with each run, so changing one no longer takes a redeployment.
+  - The browser only sends identifiers. The server reads the prices again from the provider, so nobody pays a price they wrote.
+  - The cart's id is also the workflow's id, so a second click finds the payment already running instead of starting another.
 schemaType: WebApplication
 featured: true
 order: 10
@@ -33,21 +33,21 @@ import template from "./template.png";
 
 ## Context
 
-Youbook is the activity marketplace that Raccourci builds for tourism destinations. Tourist offices such as [Marseille's](https://www.marseille-tourisme.com/experience/club-marseille-experience/top-5-erreurs-sur-marseille-experience/) show the activities of local providers on their own sites, while each provider keeps its own booking software.
+Youbook is the activity marketplace that Raccourci builds for tourism destinations. Tourist offices like [Marseille's](https://www.marseille-tourisme.com/experience/club-marseille-experience/top-5-erreurs-sur-marseille-experience/) show the activities of local providers on their own site, and each provider keeps its own booking software.
 
-I joined in April 2024 as an intern who had never written Kotlin, stayed through an apprenticeship and then as a freelancer, and worked on every layer of the product: the import of the providers' catalogues, the tool that configures it for each destination, the front end, and **the second version, which books and pays inside Youbook** instead of in each provider's widget.
+I joined in April 2024 as an intern, and I had never written any Kotlin. I stayed as an apprentice, then as a freelancer, and I worked on every layer of the product: the import of the providers' catalogues, the tool that configures it for each destination, the front end, and **the second version, where you book and pay inside Youbook** instead of in each provider's widget.
 
 ## Constraints
 
 - **Every provider's software is different**, and the first connectors had each been written from scratch by a different developer, so the same field was computed in several ways.
-- Each destination has its own credentials and settings at each provider. The import read them from environment variables: one deployment per change.
-- The widgets run on other people's sites, inside a shadow DOM. Anything the browser sends can be rewritten before it arrives.
-- Providers hold a booking for a limited time and confirm each one separately, after the payment is authorised, so a paid cart can end up half booked.
-- The team was small and changed over the years, and **I became the one who knew the product end to end**, back and front.
+- Each destination has its own credentials and settings with each provider. The import read them from environment variables, so every change meant a deployment.
+- The widgets run on other people's sites, inside a shadow DOM. Anything the browser sends can be rewritten before it reaches us.
+- Providers only hold a booking for a limited time, and they confirm each one separately, once the payment is authorised. So a cart can be paid and end up half booked.
+- The team was small and changed over the years, and **I ended up being the one who knew the product end to end**, back and front.
 
 ## Approach
 
-The import came first. Each connector built the common model by hand, in a few hundred lines that drifted apart. I replaced them with a [template method](https://refactoring.guru/design-patterns/template-method): a base class assembles the model and asks each connector for one field at a time, so a field forgotten in a new connector no longer compiles. Four months later I moved the pipeline itself into the base class: load what exists, import, store, then unpublish what the provider no longer lists, which no connector did before.
+I started with the import. Each connector built the common model by hand, in a few hundred lines, and they had all drifted apart. I replaced that with a [template method](https://refactoring.guru/design-patterns/template-method): a base class assembles the model and asks each connector for one field at a time, so if you forget a field in a new connector, it doesn't compile. Four months later, I moved the pipeline itself into the base class too: load what exists, import, store, then unpublish what the provider no longer lists. No connector did that last step before.
 
 <Figure
   src={template}
@@ -55,22 +55,22 @@ The import came first. Each connector built the common model by hand, in a few h
   caption="Unpublishing what a provider no longer lists is written once, in the base pipeline, for every connector."
 />
 
-Settings came next. One import served one destination per deployment, so I gave every run an import context, then rebuilt the configuration tool from an empty project: each connector declares typed fields, each destination fills them in, and a scheduled job publishes them on a queue the import listens to. I chose a scheduler and a queue because Temporal was not deployed yet. The same fields later became per-destination switches, such as the one that turns native booking on.
+Then I moved on to the settings. One import served one destination per deployment, so I gave each run its own import context, then I rebuilt the configuration tool from an empty project. Each connector declares typed fields, each destination fills them in, and a scheduled job publishes them on a queue that the import listens to. I went with a scheduler and a queue because Temporal wasn't deployed yet. Later, the same fields were also used as switches for each destination, like the one that turns native booking on.
 
-In 2025 I moved to the front end with the map mode, which the French sailing federation asked for on [Destination Voile](https://www.destinationvoile.com/toutes-les-activites/). It loads only the visible area when the map stops moving and cancels the previous request, because the search engine computes its filters over every result it returns.
+In 2025, I moved to the front end with the map mode, which the French sailing federation asked for on [Destination Voile](https://www.destinationvoile.com/toutes-les-activites/). It only loads the visible area, once the map stops moving, and it cancels the previous request, because the search engine computes its filters over every result it returns.
 
-Native booking is the largest part. The widget talks only to **a cart API, the only public entry**, and sends identifiers. The server reads availability and price again from a booking service that speaks [OCTO](https://docs.octo.travel/), the open standard for activities, holds the booking at that price and charges what it stored.
+Native booking is the biggest part. The widget only talks to **a cart API, the only public entry**, and it only sends identifiers. The server asks a booking service for the availability and the price again, holds the booking at that price and charges what it stored. That service speaks [OCTO](https://docs.octo.travel/), the open standard for activities.
 
-The transaction runs as a [Temporal](https://temporal.io/) workflow whose id is the cart's id, so the orchestrator itself keeps one transaction per cart. The workflow confirms the bookings in a child workflow, one activity per booking with its own retries. When some fail, it shows them to the visitor and waits for a choice: **capture only the confirmed bookings, or cancel all of them**. Capturing everything would charge for a missing activity, and cancelling without asking would throw away the rest of the cart.
+The transaction runs in a [Temporal](https://temporal.io/) workflow that has the same id as the cart, so the orchestrator itself makes sure there is only one transaction per cart. The workflow confirms the bookings in a child workflow, with one activity per booking and its own retries. When some of them fail, it shows them to the visitor and waits for their choice: **capture only the confirmed bookings, or cancel all of them**. If we captured everything, they would pay for an activity they don't have, and if we cancelled without asking, they would lose the rest of the cart.
 
 ## Engineering notes
 
-Two problems taught me the most, two years apart, and both came from state kept one level too high.
+Two problems taught me the most. They were two years apart, and both came from state kept one level too high.
 
-In the import, my first pipeline kept the product being processed in a field of the base class, and the connectors were Kotlin `object`s, which are singletons. As soon as two imports ran at once, one overwrote the other's current product. The fix was to turn the pipelines into classes created for each run, with their state passed to the constructor, and the lesson stayed with me: **a template method that holds state cannot live in a singleton**. The same month, I replaced a plain map shared between coroutines with a concurrent one.
+In the import, my first pipeline kept the current product in a field of the base class, and the connectors were Kotlin `object`s, so singletons. As soon as two imports ran at the same time, one overwrote the other's current product. I turned the pipelines into classes created for each run, with their state passed to the constructor, and I've remembered it since: **a template method that holds state can't be in a singleton**. The same month, I replaced a plain map shared between coroutines with a concurrent one.
 
-In the payment workflow, the cart's id became the workflow's id, so that a second click finds the payment already running. That broke something else. The key sent to the payment provider for [idempotency](https://docs.stripe.com/api/idempotent_requests) was built from the workflow's id and the activity's id, so after a failed attempt, a new run for the same cart would have sent the same key, and **the provider would have returned the previous attempt's payment session** from its cache. I added the run's id to the key the same day: each attempt gets its own session, and retries within one attempt still share theirs. It never reached production.
+In the payment workflow, I used the cart's id as the workflow's id, so that a second click finds the payment already running. But that broke something else. The key sent to the payment provider for [idempotency](https://docs.stripe.com/api/idempotent_requests) was built from the workflow's id and the activity's id. So after a failed attempt, a new run for the same cart would have sent the same key, and **the provider would have returned the previous attempt's payment session** from its cache. I added the run's id to the key the same day: each attempt has its own session, and the retries within one attempt still share theirs. It never reached production.
 
 ## Outcome
 
-The import skeleton has carried every provider added since, written by other developers on the same base class. The configuration tool has been in production since February 2026, the map mode since 2025, and native booking since September 2026, enabled product by product, first on the [Semaines du tourisme économique et des savoir-faire](https://semaines-tourisme-economique.bzh/) in Brittany, which won [Europe's Leading Tourism Development Project 2026](https://www.worldtravelawards.com/award-europes-leading-tourism-development-project-2026) at the World Travel Awards. Youbook is used by [more than ten destinations](https://www.raccourci.fr/nos-produits/youbook/), and the Région Sud runs its [own marketplace](https://provence-alpes-cotedazur.com/espace-pro/professionnel-de-la-region/youbook-by-region-sud-la-nouvelle-marketplace-dediee-aux-activites-touristiques/) on it. Over those years I onboarded three developers onto the product.
+Every provider added since then uses the import skeleton, and other developers wrote them on the same base class. The configuration tool has been in production since February 2026, the map mode since 2025, and native booking since September 2026. We turn it on product by product, and it started with the [Semaines du tourisme économique et des savoir-faire](https://semaines-tourisme-economique.bzh/) in Brittany, which won [Europe's Leading Tourism Development Project 2026](https://www.worldtravelawards.com/award-europes-leading-tourism-development-project-2026) at the World Travel Awards. [More than ten destinations](https://www.raccourci.fr/nos-produits/youbook/) use Youbook, and the Région Sud runs its [own marketplace](https://provence-alpes-cotedazur.com/espace-pro/professionnel-de-la-region/youbook-by-region-sud-la-nouvelle-marketplace-dediee-aux-activites-touristiques/) on it. Over those years, I also onboarded three developers onto the product.

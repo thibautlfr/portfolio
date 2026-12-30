@@ -8,8 +8,9 @@ links:
   - label: Démos interactives
   - label: Code source sur GitHub
   - label: Paquet npm
+  - label: Page sur Codrops
 decisions:
-  - Tout `{ x, y, z }` est un vecteur, donc `THREE.Vector3` et les types d'un moteur passent tels quels.
+  - N'importe quel `{ x, y, z }` est un vecteur, donc `THREE.Vector3` et les types d'un moteur marchent tels quels.
   - Chaque behavior écrit dans un vecteur `out` passé en dernier, donc rien n'est alloué par appel.
   - "Deux formes par combinateur : `blend` et `prioritize` se lisent bien, `zero` et `add` n'allouent rien."
   - Three.js reste dans une entrée optionnelle `steerkit/three`, et le cœur n'a aucune dépendance.
@@ -32,20 +33,20 @@ import arriveFrame from "./arrive.png";
 
 ## Contexte
 
-Steerkit est né du vol des fées dans [Ocarina](/fr/work/ocarina/) : quelques centaines de lignes de calcul vectoriel qui les faisaient voler vers une cible, ralentir, planer et s'écarter de la caméra. Je voulais le même mouvement dans d'autres projets et je n'ai **rien trouvé d'assez petit pour l'emporter**. [Yuka](https://github.com/Mugen87/yuka), la bibliothèque la plus proche, est un framework complet d'IA de jeu construit autour de ses propres vecteur, véhicule et gestionnaire d'entités. J'ai donc extrait le module dans une bibliothèque à part, avec l'[article de Craig Reynolds à la GDC 1999](https://www.red3d.com/cwr/steer/gdc99/) comme spécification, et je m'en suis servi pour publier un paquet comme j'aimerais en dépendre.
+Steerkit vient des fées d'[Ocarina](/fr/work/ocarina/). J'avais quelques centaines de lignes de calcul vectoriel pour les faire voler vers une cible, ralentir, planer et s'écarter de la caméra. Je voulais le même mouvement dans d'autres projets, et je n'ai **rien trouvé d'assez petit pour l'emporter**. La bibliothèque la plus proche, [Yuka](https://github.com/Mugen87/yuka), est un framework complet d'IA de jeu, construit autour de ses propres vecteurs, véhicules et gestionnaire d'entités. J'ai donc sorti le module dans sa propre bibliothèque, avec l'[article de Craig Reynolds à la GDC 1999](https://www.red3d.com/cwr/steer/gdc99/) comme spécification. C'était aussi l'occasion de publier un paquet comme j'aimerais que soient ceux dont je dépends.
 
 ## Contraintes
 
-- Un behavior tourne pour chaque agent, à chaque frame. Avec mille agents à 60 fps, tout objet créé par appel est **un déchet que le ramasse-miettes doit balayer**, et ses pauses se voient en saccades.
-- Il fallait travailler sur les vecteurs qu'un projet a déjà : `THREE.Vector3`, des objets simples, les types d'un autre moteur. Aucune dépendance à l'exécution.
-- Le steering se règle à l'œil. Sans voir les forces, **chaque paramètre est une supposition**.
+- Un behavior tourne pour chaque agent, à chaque frame. Avec mille agents à 60 fps, chaque objet créé dans un appel est **un déchet que le ramasse-miettes doit nettoyer**, et ses pauses se voient à l'écran, en saccades.
+- Il fallait que ça marche avec les vecteurs qu'un projet a déjà : `THREE.Vector3`, des objets simples, les types d'un autre moteur. Et sans aucune dépendance à l'exécution.
+- Le steering, ça se règle à l'œil. Si on ne voit pas les forces, **on règle chaque paramètre au hasard**.
 - Un projet qui n'a besoin que de `seek` ne doit pas payer pour le flocking.
 
 ## Approche
 
-Tout `{ x, y, z }` est un vecteur. Le typage structurel de TypeScript laisse **passer `THREE.Vector3` tel quel**, donc un agent peut prêter la `position` de son propre mesh, et `step` déplace directement le mesh. Une classe de vecteur à moi aurait imposé de copier à l'entrée et à la sortie à chaque frame.
+N'importe quel `{ x, y, z }` est un vecteur. Grâce au typage structurel de TypeScript, **`THREE.Vector3` marche tel quel**, donc un agent peut utiliser directement la `position` de son mesh, et `step` déplace le mesh. Avec une classe de vecteur à moi, il aurait fallu copier les valeurs à l'entrée et à la sortie, à chaque frame.
 
-Chaque behavior prend l'agent en premier et écrit sa force dans **un vecteur `out` passé en dernier**, qu'il renvoie. Renvoyer un nouveau vecteur se lit un peu mieux et alloue à chaque appel. Toutes les entrées sont lues avant d'écrire dans `out`, donc `out` peut être n'importe laquelle d'entre elles, et un test le vérifie.
+Chaque behavior prend l'agent en premier et écrit sa force dans **un vecteur `out` passé en dernier**, qu'il renvoie aussi. Renvoyer un nouveau vecteur, ce serait un peu plus lisible, mais ça alloue à chaque appel. Toutes les entrées sont lues avant qu'on écrive dans `out`, donc `out` peut être n'importe laquelle d'entre elles, et un test le vérifie.
 
 ```ts
 import { arrive, blend, keepAway, step } from "steerkit";
@@ -67,9 +68,9 @@ blend(
 step(fairy, force, dt);
 ```
 
-C'est en combinant les forces que bien se lire et ne rien allouer se séparent. `blend` et `prioritize` prennent leurs forces en arguments et créent de petits tableaux à chaque appel ; `zero`, `add` et `addWithin` écrivent les mêmes sommes sans eux. J'ai **gardé les deux formes** et documenté quand passer de l'une à l'autre : trois agents prennent la plus lisible, une foule l'autre. Three.js vit dans une entrée optionnelle `steerkit/three`, avec `three` en peer optionnelle : le cœur ne l'importe jamais.
+Quand on combine des forces, il faut choisir entre un code qui se lit bien et un code qui n'alloue rien. `blend` et `prioritize` prennent leurs forces en arguments et créent de petits tableaux à chaque appel. `zero`, `add` et `addWithin` écrivent les mêmes sommes sans ces tableaux. J'ai **gardé les deux formes** et documenté quand passer de l'une à l'autre : la plus lisible pour trois agents, l'autre pour une foule. Three.js est dans une entrée optionnelle, `steerkit/three`, avec `three` en peer optionnelle, et le cœur ne l'importe jamais.
 
-Chaque behavior a sa page de démo, prérendue pour la recherche et les aperçus de liens, avec les forces dessinées et un curseur pour chaque paramètre. Un bouton Copy prompt donne à un agent de code l'objectif, les valeurs choisies sur la page et un lien vers `llms.txt`, dont la section API est générée à partir des sources de la bibliothèque avec le compilateur TypeScript. Les exemples du README tournent comme des tests, donc aucun des deux ne peut s'écarter du code.
+Chaque behavior a sa page de démo, prérendue pour la recherche et les aperçus de liens, avec les forces dessinées et un curseur pour chaque paramètre. Un bouton Copy prompt donne à un agent de code l'objectif, les valeurs choisies sur la page et un lien vers `llms.txt`. La section API de ce fichier est générée depuis les sources de la bibliothèque avec le compilateur TypeScript, et les exemples du README tournent comme des tests, donc aucun des deux ne peut s'écarter du code.
 
 <Figure
   src={arriveFrame}
@@ -79,14 +80,14 @@ Chaque behavior a sa page de démo, prérendue pour la recherche et les aperçus
 
 ## Notes d'ingénierie
 
-Zéro allocation n'est **qu'une promesse tant qu'on ne l'a pas mesuré**. Le test d'allocation lit `total_allocated_bytes` de V8 autour de 50 000 appels de chaque behavior et échoue quand un appel alloue un objet. Il a trouvé ce que la lecture du code n'avait pas vu : `Math.hypot` alloue un tableau temporaire quand V8 n'optimise pas l'appel, donc les normes utilisent `Math.sqrt`, et `Math.random` alloue aussi, donc les tests utilisent un générateur avec graine sur un tableau typé.
+Zéro allocation, c'est **juste une promesse tant qu'on ne l'a pas mesuré**. Le test d'allocation lit `total_allocated_bytes` de V8 autour de 50 000 appels de chaque behavior, et il échoue dès qu'un appel alloue un objet. Il a trouvé des choses que je n'avais pas vues en lisant le code. `Math.hypot` alloue un tableau temporaire quand V8 n'optimise pas l'appel, donc les normes utilisent `Math.sqrt`. `Math.random` alloue aussi, donc les tests utilisent un générateur avec graine sur un tableau typé.
 
-Le cas subtil était le **boxing**. V8 range un nombre sur le tas quand il traverse un appel qu'il n'a pas inliné, et dans une grosse frame son budget d'inlining s'épuise. `keepAway` appelait `flee`, n'allouait rien seul et fuyait au milieu d'une foule. Il calcule désormais sa force dans des variables locales, et les boucles sur les voisins n'appellent plus aucune fonction utilitaire. Pour 1 000 agents qui combinent `wander`, `arrive` et `keepAway`, les déchets sont passés d'environ 5 Kio à environ 1 Kio par frame.
+Le plus dur à voir, c'était le **boxing**. V8 range un nombre sur le tas quand il passe par un appel qui n'a pas été inliné, et dans une grosse frame, V8 n'a plus de budget pour inliner. `keepAway` appelait `flee` : tout seul, il n'allouait rien, mais au milieu d'une foule, si. Maintenant, il calcule sa force dans des variables locales, et les boucles sur les voisins n'appellent plus aucune fonction utilitaire. Pour 1 000 agents qui combinent `wander`, `arrive` et `keepAway`, on est passé d'environ 5 Kio de déchets par frame à environ 1 Kio.
 
-Un test ne repère ça que si le code tourne comme dans une frame, donc un benchmark Node simple sert de seconde vérification, chaque variante dans son propre processus pour que le JIT n'optimise pas les fonctions partagées pour celle qui a tourné en premier. Sur un M1 Pro avec Node 26, le `blend` lisible laisse environ 190 Kio de déchets par frame pour 1 000 agents, contre environ 1 Kio avec `zero` et `add`. Pour 1 000 boids, une grille spatiale triée une fois par frame, d'après les [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/) de Matthias Müller, fait passer une frame **de 12 ms à 0,7 ms**.
+Un test ne repère ça que si le code tourne comme dans une vraie frame, donc j'ai aussi un benchmark Node tout simple comme seconde vérification. Chaque variante a son propre processus, sinon le JIT optimise les fonctions partagées pour celle qui a tourné en premier. Sur un M1 Pro avec Node 26, le `blend` lisible laisse environ 190 Kio de déchets par frame pour 1 000 agents, contre environ 1 Kio avec `zero` et `add`. Pour 1 000 boids, j'utilise une grille spatiale triée une fois par frame, d'après les [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/) de Matthias Müller, et une frame passe **de 12 ms à 0,7 ms**.
 
-Des tests de propriétés avec fast-check lancent des valeurs aléatoires et extrêmes sur chaque fonction et vérifient que les sorties restent finies, les vitesses sous `maxSpeed` et les forces sous `maxForce`.
+Il y a aussi des tests de propriétés avec fast-check : ils lancent des valeurs aléatoires et extrêmes sur chaque fonction et vérifient que les sorties restent finies, les vitesses sous `maxSpeed` et les forces sous `maxForce`.
 
 ## Résultat
 
-Steerkit est sur npm en 0.4, sous licence MIT : 18 behaviors, les combinateurs, une grille spatiale et l'adaptateur Three.js, 4,1 kB minifiés et compressés en brotli en tout, et 170 o pour `seek` seul. **Les fées d'Ocarina volent désormais avec lui** : `arrive`, `brake`, `keepAway` et `step` ont remplacé les forces écrites à la main, et `faceVelocity` la rotation faite maison. Les versions passent par Changesets et sont mises en attente sur npm avec provenance, puis approuvées avec une double authentification avant que quiconque puisse les installer.
+Steerkit est sur npm en 0.4, sous licence MIT, avec 18 behaviors, les combinateurs, une grille spatiale et l'adaptateur Three.js. Le tout fait 4,1 kB minifié et compressé en brotli, et `seek` seul fait 170 o. **Les fées d'Ocarina volent maintenant avec** : `arrive`, `brake`, `keepAway` et `step` ont remplacé les forces que j'avais écrites à la main, et `faceVelocity` a remplacé ma rotation maison. Les versions passent par Changesets et attendent sur npm avec leur provenance, puis je les approuve avec une double authentification avant que quelqu'un puisse les installer.

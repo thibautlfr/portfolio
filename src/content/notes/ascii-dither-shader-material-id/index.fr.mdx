@@ -6,7 +6,7 @@ description: "La luminosité seule donne une bouillie grise. Un identifiant de m
 import edges from "./edges.png";
 import threeLooks from "./three-looks.png";
 
-L'effet ASCII habituel découpe l'écran en cellules, mesure la luminosité de chacune et choisit un caractère de même densité : un point pour le sombre, un `@` pour le clair. Sur un cheval au galop dans l'herbe, ça donne une texture grise posée sur une autre. Ce qui a rendu le mien lisible, c'est de dire au shader ce qu'il regarde, pour que l'herbe, la pluie et le cheval aient chacun leurs caractères.
+L'effet ASCII habituel découpe l'écran en cellules, mesure la luminosité de chacune et choisit un caractère de même densité : un point pour le sombre, un `@` pour le clair. Avec un cheval au galop dans l'herbe, ça donne une texture grise posée sur une autre. Le mien est devenu lisible quand j'ai dit au shader ce qu'il regardait, pour que l'herbe, la pluie et le cheval aient chacun leurs caractères.
 
 <Figure
   src={threeLooks}
@@ -16,9 +16,9 @@ L'effet ASCII habituel découpe l'écran en cellules, mesure la luminosité de c
 
 ## Tout est parti d'une chanson
 
-Il y a longtemps, je suis tombé sur un edit monté sur un morceau d'Yvnnis, un artiste que j'ai découvert comme ça, et depuis j'avais envie de faire quelque chose à moi sur cette chanson, EMOTICONE. Plus tard, j'ai découvert le MMORPG en ASCII que construit [ansenjeo](https://www.instagram.com/ansenjeo/). Les deux se sont assemblés dans ma tête, et je voulais comprendre comment marche ce genre d'effet. Je n'ai pas vu son code et je doute qu'il tourne sous Three.js, donc c'est mon propre chemin pour y arriver.
+Il y a longtemps, je suis tombé sur un edit monté sur un morceau d'Yvnnis, un artiste que j'ai découvert comme ça. Depuis, j'avais envie de faire quelque chose à moi avec cette chanson, EMOTICONE. Plus tard, j'ai découvert le MMORPG en ASCII que construit [ansenjeo](https://www.instagram.com/ansenjeo/). Les deux se sont assemblés dans ma tête, et je voulais comprendre comment marche ce genre d'effet. Je n'ai pas vu son code et je doute qu'il tourne sous Three.js, donc c'est ma façon à moi de le faire.
 
-Le cheval, avec ses moments de ralenti, vient de [Sphere Performance](https://www.sphereperformance.run/), une marque de running qui dessine des chevaux au galop sur ses t-shirts. Je cours, donc celle-là me visait. J'ai bien essayé un coureur d'abord, et il est encore dans le menu des modèles, mais j'ai préféré le cheval.
+Le cheval, avec ses moments de ralenti, vient de [Sphere Performance](https://www.sphereperformance.run/), une marque de running qui dessine des chevaux au galop sur ses t-shirts. Je cours, donc celle-là était pour moi. J'ai bien essayé un coureur d'abord, et il est toujours dans le menu des modèles, mais j'ai préféré le cheval.
 
 ## Un rendu, trois réponses par pixel
 
@@ -39,13 +39,13 @@ La seconde passe ne dessine aucune géométrie. Pour chaque cellule, 6 pixels CS
 { key: 'rain', chars: "|/\\.o,'" },
 ```
 
-L'herbe s'arrête à une ponctuation légère, donc même un coin de sol éclairé reste derrière le cheval, qui monte, lui, jusqu'au `@`. Ces lignes sont dessinées une fois sur un canvas, à la taille exacte d'une cellule en pixels de l'appareil, et relues sans aucun lissage : c'est ce qui garde les lettres nettes.
+L'herbe ne va pas plus loin qu'une ponctuation légère, donc même un coin de sol éclairé reste derrière le cheval, qui monte, lui, jusqu'au `@`. Ces lignes sont dessinées une fois sur un canvas, à la taille exacte d'une cellule en pixels de l'appareil, et relues sans aucun lissage. C'est ce qui garde les lettres nettes.
 
-Une seule lecture par cellule ne suffisait pas pour la poussière sous les sabots, dont les particules peuvent être plus petites qu'une cellule et passer au travers. Chaque cellule lit la couleur et l'identifiant en cinq points, et une seule touche suffit pour qu'elle devienne de la poussière.
+Une seule lecture par cellule ne suffisait pas pour la poussière sous les sabots, parce que ses particules peuvent être plus petites qu'une cellule et passer au travers. Chaque cellule lit donc la couleur et l'identifiant en cinq points, et s'il y a de la poussière sur un seul d'entre eux, toute la cellule devient de la poussière.
 
 ## Le contour vient de la profondeur
 
-Avec ses propres caractères, le cheval se détache de l'herbe, mais ses jambes restent une colonne de symboles. Le shader compare la profondeur des cellules à gauche et à droite, puis au-dessus et en dessous. Quand la distance saute de plus d'un quart de la profondeur de la cellule elle-même, la cellule est sur un bord, et la direction du saut choisit le trait :
+Avec ses propres caractères, le cheval se détache de l'herbe, mais ses jambes ressemblent encore à une colonne de symboles. Le shader compare donc la profondeur des cellules à gauche et à droite, puis au-dessus et en dessous. Quand la distance saute de plus d'un quart de la profondeur de la cellule, la cellule est sur un bord, et la direction du saut choisit le trait :
 
 ```js
 const angle = atan(gy, gx);
@@ -53,7 +53,7 @@ const folded = mod(angle.add(Math.PI), Math.PI);
 const edgeIdx = mod(floor(folded.div(Math.PI / 4).add(0.5)), 4); // | / - \
 ```
 
-Un saut de gauche à droite veut dire un bord vertical, donc un `|`. **Quatre caractères suffisent à dessiner une jambe.**
+Si ça saute de gauche à droite, le bord est vertical, donc c'est un `|`. **Quatre caractères suffisent pour dessiner une jambe.**
 
 <Figure
   src={edges}
@@ -63,7 +63,7 @@ Un saut de gauche à droite veut dire un bord vertical, donc un `|`. **Quatre ca
 
 ## Le tramage, avec les mêmes textures
 
-Le second rendu n'a rien demandé de plus à la scène. L'écran est découpé en points carrés de 6 pixels de l'appareil, et chacun ne peut prendre que trois niveaux de luminosité : noir, moitié ou plein. Arrondi directement, le sol deviendrait des aplats. Le tramage ordonné ajoute à chaque point un seuil différent avant d'arrondir, pris dans une [matrice de Bayer](https://fr.wikipedia.org/wiki/Tramage_%28informatique%29), une grille de 8 valeurs sur 8 répétée sur l'écran :
+Pour le second rendu, je n'ai pas eu besoin de rendre la scène une fois de plus. L'écran est découpé en points carrés de 6 pixels de l'appareil, et chacun ne peut prendre que trois niveaux de luminosité : noir, moitié ou plein. Si j'arrondissais directement, le sol deviendrait des aplats. Le tramage ordonné ajoute à chaque point un seuil différent avant d'arrondir, pris dans une [matrice de Bayer](https://fr.wikipedia.org/wiki/Tramage_%28informatique%29), une grille de 8 valeurs sur 8 répétée sur l'écran :
 
 ```js
 const threshold = bayer.sample(mod(dot, 8).add(0.5).div(8)).x;
@@ -73,10 +73,10 @@ const level = clamp(floor(lum.mul(steps).add(threshold)).div(steps), 0, 1);
 
 Un gris entre deux niveaux devient un mélange régulier des deux, et l'œil fait la moyenne.
 
-Les deux rendus sont des fonctions qui prennent la position d'un pixel et renvoient une couleur, donc la dernière passe peut choisir entre eux pour chaque pixel. Les rectangles qui s'ouvrent sur l'image viennent de là. Chacun ajoute 1 à un compteur pour les pixels qu'il couvre, et un compte impair montre l'autre rendu. Là où deux rectangles se croisent, le compte est pair et le premier rendu revient.
+Les deux rendus sont des fonctions qui prennent la position d'un pixel et renvoient une couleur, donc la dernière passe peut choisir entre eux pour chaque pixel. C'est comme ça que j'ai fait les rectangles qui s'ouvrent sur l'image. Chacun ajoute 1 à un compteur pour les pixels qu'il couvre, et quand le compte est impair, on voit l'autre rendu. Là où deux rectangles se croisent, le compte est pair, donc on retrouve le premier.
 
 ## Des coupes sur les mots
 
-La caméra change de plan sur le tempo du morceau qu'on charge, que la page détecte toute seule. Pour EMOTICONE, je voulais des coupes sur les paroles, donc cette chanson a sa propre liste de temps, écrite à la main : une coupe à la fin de chaque phrase lente de l'intro, puis une sur chaque mot.
+La caméra change de plan sur le tempo du morceau qu'on charge, et la page le détecte toute seule. Pour EMOTICONE, je voulais des coupes sur les paroles, donc j'ai écrit à la main une liste de temps pour cette chanson : une coupe à la fin de chaque phrase lente de l'intro, puis une sur chaque mot.
 
-[Codrops](https://tympanus.net/codrops/discover/ascii-shaders/) a depuis présenté l'expérience dans sa section Discover. La [démo](https://ascii-shaders.thibaut-lefrancois.com) tourne dans le navigateur, avec les contours, la taille des cellules et des points et le nombre de niveaux dans son panneau, et le code source est sur [GitHub](https://github.com/thibautlfr/ascii-shaders).
+Depuis, [Codrops](https://tympanus.net/codrops/discover/ascii-shaders/) a présenté l'expérience dans sa section Discover. On peut essayer la [démo](https://ascii-shaders.thibaut-lefrancois.com) dans le navigateur, et régler les contours, la taille des cellules et des points et le nombre de niveaux dans son panneau. Le code source est sur [GitHub](https://github.com/thibautlfr/ascii-shaders).

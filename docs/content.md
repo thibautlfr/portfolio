@@ -17,6 +17,26 @@ How to add and edit content. This file is the reference for people and for writi
 
 Templates are never published: folders starting with `_` are ignored by the loader.
 
+## The voice
+
+Chosen by Thibaut on 2026-12-30, after trying it on the design system note and on Rembobine, which are the examples to follow in both languages. It applies to notes and case studies.
+
+- **Write it as he would say it** to a former colleague who is a developer. The test for every sentence: would he say it out loud, in these words? If not, say it again more simply.
+- **Say who does what.** "I redrew the atlas" rather than "the atlas was redrawn", "we" or "on" for the people who use the thing, "if I change" rather than "a change of".
+- **The everyday word, no image.** "The one place where it gets awkward", not "the leak"; "way too much", not "out of proportion". No personified object ("the tokens travel"), no clever last line.
+- **Link the ideas**: "because", "so", "but", rather than facts set side by side with colons and semicolons.
+- **As technical and as long as before.** Every fact, figure, condition and reason stays; only the way of saying it changes. A case study keeps its five sections and sounds a little calmer than a note.
+- **Nothing made up for him**: no feeling, thanks or anecdote that he did not give.
+- **In French**, spoken words are welcome in small doses: "du coup" (once per text or so), "c'est pareil", "ça marchait", "comme ça". A text full of them sounds put on.
+- **In English**, contractions ("it's", "I didn't") and plain words, short sentences rather than idioms or slang. British spelling, as on the rest of the site.
+
+| Not this                                              | This                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| Le cadre reste donc discret et le travail parle fort. | Je garde donc un cadre discret, pour qu'on voie surtout les projets. |
+| Il n'a pas encore servi un vrai soir.                 | On ne s'en est pas encore servi pour une vraie soirée.               |
+| So the frame stays quiet and the work stays loud.     | So I keep the frame quiet, so that you mostly see the projects.      |
+| It has not served a real evening yet.                 | We haven't used it for a real evening yet.                           |
+
 ## In French
 
 Every entry exists in English and in French. The English file (`index.mdx` or `index.md`) holds everything; the French file beside it (`index.fr.mdx` or `index.fr.md`) holds only what reads differently, and the rest is taken from the English file: the stack, the dates, the links' addresses, the media, `featured`, `order` and `draft`.
@@ -30,7 +50,7 @@ Every entry exists in English and in French. The English file (`index.mdx` or `i
 
 Lists of objects are matched item by item, in the English order: `links` and `figures.items` give a `label` per item (and a `value` when it reads differently, `0,7 ms` for `0.7 ms`), `gallery` an `alt` per image. `decisions` is replaced whole. The French file of a project or a note is MDX like the English one, imports the same media from the same folder, and has the same sections.
 
-**Writing in French.** The French text is a translation, not a second version: the same facts, figures, sections and bold, in the voice of the English one, first person and sober, with the same writing rules (no em dash, no "ce n'est pas X, c'est Y", no forced triads, no rhetorical question). The UI speaks to the reader with "vous". French typography: a narrow no-break space (U+202F) before `: ; ? !` and inside « », a no-break space in numbers (`1 000`) and before units (`7 h 40`, `30 %`), a decimal comma (`0,7`). Words drawn in a picture or shown by a project's own interface stay as they are and are quoted as they are (« Learn a song »). Links to the site's own pages point at their French version (`/fr/work/steerkit/`), except `/design-system/`, which is in English only. Media are shared between the languages: only their `alt` texts and captions are translated.
+**Writing in French.** The French text says the same thing as the English one, in the same order: the same facts, figures, sections, links, code and media, and bold on the same ideas. Its sentences are its own, never a translation line by line, and both follow [The voice](#the-voice). The writing rules stay (no em dash, no "ce n'est pas X, c'est Y", no forced triads, no rhetorical question). The UI speaks to the reader with "vous". French typography: a narrow no-break space (U+202F) before `: ; ? !` and inside « », a no-break space in numbers (`1 000`) and before units (`7 h 40`, `30 %`), a decimal comma (`0,7`). Words drawn in a picture or shown by a project's own interface stay as they are and are quoted as they are (« Learn a song »). Links to the site's own pages point at their French version (`/fr/work/steerkit/`), except `/design-system/`, which is in English only. Media are shared between the languages: only their `alt` texts and captions are translated.
 
 ## Shared fields
 
@@ -94,7 +114,7 @@ Between the header and the body, two blocks let a reader judge the project in th
 - `decisions`: two to four of the choices told in Approach, one line each, with the reason in the same line: "Every behavior writes into an `out` vector passed last, so nothing is allocated per call." Every project has some, client work included, as long as no internal name or figure slips in. Backticks set an identifier as code.
 - `figures`: two to four measured values from Engineering notes or Outcome, each `value` short and set in mono (`0.7 ms`, `4.1 kB`, `18`), each `label` saying what was measured and against what. `source` gives where they come from and the conditions ("Node 26 on an M1 Pro, from the repository's benchmark"). The rules of **Numbers** below apply. Leave the block out rather than fill it: client work has it only with figures the client published or approved, a hackathon rarely does, and a personal project often needs its figures measured first.
 
-**Voice.** First person singular, sober: "I extracted the module", not "the module was extracted", and "we" only for a team, saying who did what. Past tense for what was done, present tense for what the work does. Short paragraphs, facts before adjectives. The writing rules of [`CLAUDE.md`](../CLAUDE.md) and the anti AI-look checklist of [`design/system.md`](design/system.md) apply: no em dash, no "it's not X, it's Y", no forced triads, no rhetorical question, no one-line moral to close a section.
+**Voice.** [The voice](#the-voice), in the first person singular and sober: "I extracted the module", not "the module was extracted", and "we" only for a team, saying who did what. Past tense for what was done, present tense for what the work does. Short paragraphs, facts before adjectives. The writing rules of [`CLAUDE.md`](../CLAUDE.md) and the anti AI-look checklist of [`design/system.md`](design/system.md) apply: no em dash, no "it's not X, it's Y", no forced triads, no rhetorical question, no one-line moral to close a section.
 
 **Bold.** The body is set light, so bold carries: one or two phrases per section, the ones a reader skimming the page should catch (a decision, a constraint, a measured result). A phrase, never a whole paragraph, and never a label at the start of one.
 
@@ -190,7 +210,7 @@ The page shows the title, the date and the source link above the body. The `desc
 
 **Shape.** No fixed headings. The first paragraph says what the note is about and why it matters, before any background. Under about 500 words, no headings at all; above, `##` headings only where a reader would want to jump, each one saying what its part says rather than labelling it ("Background", "Conclusion").
 
-**Voice.** First person singular, conversational: the way Thibaut would explain it to a colleague, with freer sentences than a case study and a dry joke when one comes on its own. An opinion is given as an opinion, and a wrong turn taken along the way can be told. Facts still come before adjectives. The writing rules of [`CLAUDE.md`](../CLAUDE.md) and the anti AI-look checklist of [`design/system.md`](design/system.md) apply as they do to a case study: no em dash, no "it's not X, it's Y", no forced triads, no rhetorical question, no one-line moral to close.
+**Voice.** [The voice](#the-voice), in the first person singular and conversational, with freer sentences than a case study and a dry joke when one comes on its own. An opinion is given as an opinion, and a wrong turn taken along the way can be told. Facts still come before adjectives. The writing rules of [`CLAUDE.md`](../CLAUDE.md) and the anti AI-look checklist of [`design/system.md`](design/system.md) apply as they do to a case study: no em dash, no "it's not X, it's Y", no forced triads, no rhetorical question, no one-line moral to close.
 
 **Title and description.** The title says what the reader learns or what happened, plainly rather than cleverly: "Why the hero shader stays still on software renderers" rather than "The GPU that was not there". The `description` gives the answer in one or two sentences; it is the meta description and the RSS summary.
 
