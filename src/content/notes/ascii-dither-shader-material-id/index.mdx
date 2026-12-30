@@ -10,7 +10,7 @@ featured: false
 import edges from "./edges.png";
 import threeLooks from "./three-looks.png";
 
-The usual ASCII effect cuts the screen into cells, measures how bright each one is and picks a character of the same density: a dot for dark, an `@` for bright. On a horse galloping through grass, that gives one grey texture sitting on another. What made mine readable was telling the shader what it is looking at, so that grass, rain and the horse each get their own characters.
+The usual ASCII effect cuts the screen into cells, measures how bright each one is and picks a character of the same density: a dot for dark, an `@` for bright. With a horse galloping through grass, you get one grey texture on top of another. Mine became readable when I told the shader what it was looking at, so that the grass, the rain and the horse each have their own characters.
 
 <Figure
   src={threeLooks}
@@ -20,9 +20,9 @@ The usual ASCII effect cuts the screen into cells, measures how bright each one 
 
 ## It started with a song
 
-A long time ago I came across an edit set to a track by Yvnnis, an artist I discovered that way, and I had wanted to make something of my own on that song, EMOTICONE, ever since. Later I found the ASCII MMORPG that [ansenjeo](https://www.instagram.com/ansenjeo/) is building. The two went together in my head, and I wanted to know how that kind of effect works. I have not seen their code and I doubt it runs on Three.js, so this is my own way there.
+A long time ago, I came across an edit set to a track by Yvnnis, an artist I discovered that way. Ever since, I had wanted to make something of my own with that song, EMOTICONE. Later, I found the ASCII MMORPG that [ansenjeo](https://www.instagram.com/ansenjeo/) is building. The two went together in my head, and I wanted to understand how that kind of effect works. I haven't seen their code and I doubt it runs on Three.js, so this is my own way of doing it.
 
-The horse, and its moments of slow motion, come from [Sphere Performance](https://www.sphereperformance.run/), a running brand that draws galloping horses on its tees. I run, so that one was aimed at me. I did try a human runner first, and it is still in the model menu, but I preferred the horse.
+The horse, and its slow-motion moments, come from [Sphere Performance](https://www.sphereperformance.run/), a running brand that draws galloping horses on its tees. I run, so that one was aimed at me. I did try a human runner first, and you can still find it in the model menu, but I preferred the horse.
 
 ## One render, three answers per pixel
 
@@ -43,13 +43,13 @@ The second pass draws no geometry. For each cell, 6 by 10 CSS pixels by default,
 { key: 'rain', chars: "|/\\.o,'" },
 ```
 
-Grass stops at light punctuation, so even a bright patch of ground stays behind the horse, which goes all the way up to `@`. These rows are drawn once on a canvas, at the exact size of a cell in device pixels, and read back without any smoothing: that is what keeps the letters sharp.
+The grass only goes up to light punctuation, so even a bright patch of ground stays behind the horse, which goes all the way up to `@`. These rows are drawn once on a canvas, at the exact size of a cell in device pixels, and read back without any smoothing. That's what keeps the letters sharp.
 
-One reading per cell was too few for the dust under the hooves, whose particles can be smaller than a cell and would slip through. Each cell reads the colour and the id at five points, and a single hit is enough for the cell to become dust.
+One reading per cell wasn't enough for the dust under the hooves, because its particles can be smaller than a cell and slip through. So each cell reads the colour and the id at five points, and if just one of them hits dust, the whole cell becomes dust.
 
 ## The outline comes from the depth
 
-With its own characters, the horse stands out from the grass, but its legs are still a column of symbols. The shader compares the depth of the cells on the left and right, then above and below. When the distance jumps by more than a quarter of the cell's own depth, the cell is on an edge, and the direction of the jump picks the stroke:
+With its own characters, the horse stands out from the grass, but its legs still look like a column of symbols. So the shader compares the depth of the cells on the left and right, then above and below. When the distance jumps by more than a quarter of the cell's own depth, the cell is on an edge, and the direction of the jump picks the stroke:
 
 ```js
 const angle = atan(gy, gx);
@@ -57,7 +57,7 @@ const folded = mod(angle.add(Math.PI), Math.PI);
 const edgeIdx = mod(floor(folded.div(Math.PI / 4).add(0.5)), 4); // | / - \
 ```
 
-A jump from left to right means a vertical edge, so a `|`. **Four characters are enough to draw a leg.**
+If it jumps from left to right, the edge is vertical, so it's a `|`. **You only need four characters to draw a leg.**
 
 <Figure
   src={edges}
@@ -67,7 +67,7 @@ A jump from left to right means a vertical edge, so a `|`. **Four characters are
 
 ## Dithering, from the same textures
 
-The second look needed no new render. The screen is cut into square dots of 6 device pixels, and each one may only take three levels of brightness: black, half or full. Rounded directly, the ground would turn into flat patches. Ordered dithering adds a different threshold to each dot before rounding, taken from a [Bayer matrix](https://en.wikipedia.org/wiki/Ordered_dithering), a grid of 8 by 8 values repeated over the screen:
+For the second look, I didn't need a new render. The screen is cut into square dots of 6 device pixels, and each one can only take three levels of brightness: black, half or full. If I rounded directly, the ground would turn into flat patches. Ordered dithering adds a different threshold to each dot before rounding, taken from a [Bayer matrix](https://en.wikipedia.org/wiki/Ordered_dithering), a grid of 8 by 8 values repeated over the screen:
 
 ```js
 const threshold = bayer.sample(mod(dot, 8).add(0.5).div(8)).x;
@@ -75,12 +75,12 @@ const steps = u.levels.sub(1);
 const level = clamp(floor(lum.mul(steps).add(threshold)).div(steps), 0, 1);
 ```
 
-A grey between two levels becomes a regular mix of both, and the eye does the average.
+A grey between two levels becomes a regular mix of both, and your eye does the average.
 
-Both looks are functions that take a pixel position and return a colour, so the last pass can choose between them for every pixel. The rectangles that open over the picture come from there. Each one adds 1 to a counter for the pixels it covers, and an odd count shows the other look. Where two rectangles cross, the count is even and the first look comes back.
+Both looks are functions that take a pixel position and return a colour, so the last pass can choose between them for every pixel. That's how I made the rectangles that open over the picture. Each one adds 1 to a counter for the pixels it covers, and when the count is odd, you see the other look. Where two rectangles cross, the count is even, so you get the first look back.
 
 ## Cuts on the words
 
-The camera changes shot on the tempo of whatever track you load, which the page detects by itself. For EMOTICONE I wanted the cuts on the lyrics instead, so that song has its own list of times, written by hand: one cut at the end of each slow phrase in the intro, then one on every word.
+The camera changes shot on the tempo of the track you load, which the page detects by itself. For EMOTICONE, I wanted the cuts on the lyrics, so I wrote a list of times by hand for that song: one cut at the end of each slow phrase in the intro, then one on every word.
 
-[Codrops](https://tympanus.net/codrops/discover/ascii-shaders/) has since featured the experiment in its Discover section. The [demo](https://ascii-shaders.thibaut-lefrancois.com) runs in the browser, with the edges, the size of the cells and the dots and the number of levels in its panel, and the source is on [GitHub](https://github.com/thibautlfr/ascii-shaders).
+Since then, [Codrops](https://tympanus.net/codrops/discover/ascii-shaders/) has featured the experiment in its Discover section. You can try the [demo](https://ascii-shaders.thibaut-lefrancois.com) in the browser, and change the edges, the size of the cells and the dots and the number of levels in its panel. The source is on [GitHub](https://github.com/thibautlfr/ascii-shaders).

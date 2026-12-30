@@ -1,17 +1,17 @@
 ---
-title: "Un design system pour le site et pour tout ce que je fais autour"
-description: "Les tokens du site dessinent aussi ses images Open Graph, son favicon et les médias des projets. Ce qu'il laisse de côté compte autant que le reste."
+title: "Un design system pour mon site et pour tout ce que je fais autour"
+description: "Les tokens du site servent aussi à ses images Open Graph, à son favicon et aux médias des projets. Et il y a ce que je préfère laisser en dehors."
 ---
 
 import covers from "./covers.png";
 import roles from "./roles.png";
 import surfaces from "./surfaces.png";
 
-Un design system pour une seule personne, ça ressemble à une blague, et c'en serait une s'il s'arrêtait au site. Dès le premier brief de cette version, l'idée était de tirer du portfolio une identité que je pourrais réutiliser pour ma communication et mes projets, pour que tout ce que je fais autour du site lui ressemble sans que j'aie à vérifier à chaque fois. L'image Open Graph d'une note, le favicon, la couverture d'une étude de cas et sa boucle d'aperçu sortent déjà des mêmes tokens. Les suivants sont les schémas de mon article pour Codrops et l'annonce de Steerkit sur LinkedIn, sans date pour aucun des deux.
+Un design system pour une seule personne, dit comme ça, c'est un peu une blague. Et si je ne m'en servais que pour le site, c'en serait vraiment une. Mais dès le premier brief de cette version, je voulais pouvoir réutiliser l'identité du portfolio pour ma communication et mes projets, et que tout se ressemble sans avoir à vérifier à chaque fois. Aujourd'hui, l'image Open Graph d'une note, le favicon, la couverture d'une étude de cas et sa boucle d'aperçu utilisent déjà les mêmes tokens. Depuis, il y a aussi eu les schémas de [mon article pour Codrops](https://tympanus.net/codrops/2026/10/27/songs-of-hyrule-from-a-fans-idea-to-a-three-js-mini-game-in-a-few-days/) et l'annonce de Steerkit sur LinkedIn.
 
-## Des tokens nommés par ce qu'ils font
+## Des tokens nommés d'après leur rôle
 
-Le système lui-même est petit : des cellules blanches bordées de filets d'un pixel sur un fond gris, cinq polices avec chacune un rôle, une échelle d'espacement en multiples de 4 px. Ce qui lui permet de voyager, c'est que **les tokens sont nommés par rôle dès le départ**. `--color-text` pointe vers le `gray-12` de Radix, et rien en dehors de `color.css` ne lit `gray-12`. Un composant demande la couleur du texte, comme tout ce que je dessine d'autre, donc changer le gris du texte tient en une ligne, à un seul endroit.
+Le système est assez petit : des cellules blanches avec des bordures d'un pixel sur un fond gris, cinq polices qui ont chacune leur rôle, et des espacements en multiples de 4 px. Si je peux le réutiliser ailleurs, c'est parce que **les tokens portent le nom de leur rôle depuis le début**. `--color-text` pointe vers le `gray-12` de Radix, et en dehors de `color.css`, rien ne lit `gray-12` directement. Un composant demande la couleur du texte, et tout ce que je dessine à côté fait pareil. Du coup, pour changer le gris du texte, je modifie une ligne, à un seul endroit.
 
 <Figure
   src={roles}
@@ -19,11 +19,11 @@ Le système lui-même est petit : des cellules blanches bordées de filets d'u
   caption="Six des onze rôles de couleur et trois des six rôles typographiques, chacun peint ou composé avec son propre token."
 />
 
-Les polices suivent la même règle. `--font-title` est un rôle, composé aujourd'hui en Stack Sans Headline, donc une nouvelle police de titre changerait une ligne et aucun composant. Tous les rôles, avec ce à quoi chacun sert et chaque paire de couleurs mesurée contre le WCAG 2.2 AA, sont sur la [page du design system](/design-system/), qui les lit dans les feuilles de style au moment du build.
+Pour les polices, c'est pareil. `--font-title` est un rôle, et aujourd'hui c'est du Stack Sans Headline. Si je change de police de titre, je modifie une ligne et je ne touche à aucun composant. Tous les rôles sont sur la [page du design system](/design-system/), avec ce à quoi ils servent et chaque paire de couleurs mesurée par rapport au WCAG 2.2 AA. La page les lit dans les feuilles de style au moment du build.
 
-## Là où il tourne déjà hors du CSS
+## Où je m'en sers en dehors du CSS
 
-Les médias d'un projet ne sont pas des captures collées depuis un outil de design. Ils sont composés sur une page de développement du site, `/media-kit/`, qui charge les vrais tokens, les vraies polices et la palette du shader, puis rendus en PNG et en MP4 depuis là. **Un média ne peut pas utiliser un gris que le site n'a pas**, parce que la page sur laquelle il est dessiné ne l'a pas non plus. Les figures de cette note y ont été faites aussi. Le favicon est un carré sombre dans la couleur du texte avec un TL clair, le monogramme du logotype.
+Pour les médias d'un projet, je ne colle pas de captures venues d'un outil de design. Je les compose sur une page de développement du site, `/media-kit/`, qui charge les vrais tokens, les vraies polices et la palette du shader, puis je les exporte en PNG et en MP4. **Si un gris n'existe pas sur le site, je ne peux pas l'utiliser dans un média**, parce que la page où je le dessine ne l'a pas non plus. Les figures de cette note viennent de là aussi. Et le favicon, c'est un carré sombre de la couleur du texte avec un TL clair, le monogramme du logo.
 
 <Figure
   src={surfaces}
@@ -31,11 +31,11 @@ Les médias d'un projet ne sont pas des captures collées depuis un outil de des
   caption="La carte Open Graph de cette note et une figure de l'étude de cas Steerkit : l'une dessinée par Satori au build, l'autre sur le media kit."
 />
 
-Les images Open Graph sont la fuite. Elles sont rendues au build par Satori, qui ne sait pas lire les propriétés personnalisées CSS, donc `og-colors.ts` contient des copies littérales de sept couleurs. C'est le seul endroit où une valeur est écrite deux fois, alors **un test compare chacune au token qu'elle reflète** : le jour où je change un hexadécimal dans `color.css` sans toucher à `og-colors.ts`, `pnpm verify` échoue. Le même fichier de test mesure chaque paire de couleurs du site contre le WCAG 2.2 AA.
+Le seul endroit où ça coince, ce sont les images Open Graph. Elles sont générées au build par Satori, qui ne sait pas lire les variables CSS, donc `og-colors.ts` contient sept couleurs recopiées en dur. Comme c'est le seul endroit du site où une valeur est écrite deux fois, **un test compare chaque copie à son token** : si je change un code hexadécimal dans `color.css` et que j'oublie `og-colors.ts`, `pnpm verify` échoue. Le même fichier de test mesure aussi toutes les paires de couleurs du site par rapport au WCAG 2.2 AA.
 
-## Ce que le système laisse de côté
+## Ce que je laisse en dehors
 
-La couverture, c'est ce qui fait reconnaître un projet sur la page d'accueil. La première que j'ai dessinée, celle de Steerkit, est une carte titre dans le style du site : la marque, le nom, une ligne qui dit ce que c'est, une rangée de faits. Elle convient à une bibliothèque dont le seul visage est son API. Pour Ocarina et Ocean Heartbeat, la couverture est le projet lui-même, capturé et posé dans une cellule blanche de la feuille avec son adresse et la taille de la fenêtre en mono en dessous, et Youbook, un projet client, pose son nom à côté de captures de son widget de réservation et de son panier. **Une rangée de cartes titres dans un même style ferait passer chaque projet pour un produit de la même gamme**, ce qui est l'inverse du rôle d'une couverture.
+Sur la page d'accueil, c'est à sa couverture qu'on reconnaît un projet. J'ai commencé par celle de Steerkit : une carte titre dans le style du site, avec la marque, le nom, une ligne qui dit ce que c'est et une rangée de faits. Ça va bien à une bibliothèque qui n'a que son API à montrer. Pour Ocarina et Ocean Heartbeat, la couverture montre directement le projet : une capture dans une cellule blanche, avec l'adresse et la taille de la fenêtre en mono en dessous. Pour Youbook, un projet client, j'ai mis le nom à côté de captures du widget de réservation et du panier. **Si toutes les couvertures étaient des cartes titres dans le même style, on croirait voir une gamme de produits**, alors qu'une couverture sert justement à distinguer les projets.
 
 <Figure
   src={covers}
@@ -43,4 +43,4 @@ La couverture, c'est ce qui fait reconnaître un projet sur la page d'accueil. L
   caption="La couverture de Steerkit est composée dans la typographie du site ; celle d'Ocarina garde les couleurs et le lettrage du jeu."
 />
 
-Le cadre reste donc discret et le travail parle fort. Seuls les médias qui expliquent comment quelque chose marche, les boucles d'aperçu et les figures dans le corps du texte, parlent la langue du site : une cellule encre où tourne le code du projet, aux couleurs du shader. La détection des notes d'Ocarina et le `arrive()` de Steerkit sont dessinés ainsi. Les schémas pour Codrops et le post LinkedIn passeront par le media kit comme le reste, donc ils partiront des mêmes tokens.
+Je garde donc un cadre discret, pour qu'on voie surtout les projets. Le style du site, je le réserve aux médias qui expliquent comment quelque chose marche, les boucles d'aperçu et les figures dans le texte : une cellule sombre où tourne le code du projet, aux couleurs du shader. C'est comme ça que j'ai fait la détection des notes d'Ocarina et le `arrive()` de Steerkit, qui a maintenant [sa page sur Codrops](https://tympanus.net/codrops/discover/steerkit/). Le post LinkedIn est passé par le media kit lui aussi. Pour les schémas de l'article, j'ai recopié les mêmes couleurs et les mêmes polices dans une feuille de style à part.

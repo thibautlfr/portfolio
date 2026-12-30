@@ -9,9 +9,9 @@ draft: false
 import climb from "./climb.mp4";
 import levelFour from "./level-4.png";
 
-In June 2023, in the first year of my computer science degree at La Rochelle, six of us had two and a half weeks to ship a retro game in C++ with Qt, the stack the course imposed. We called it Bowser Bros. I opened it again this year, and it still compiles against Qt 6.12 without a single change, which says more about Qt's stability than about our code. Looking at it with three more years behind me, the parts that held up are the ones about shipping, and the parts that did not are the C++.
+In June 2023, in the first year of my computer science degree at La Rochelle, there were six of us and we had two and a half weeks to make a retro game in C++ with Qt, the stack the course imposed. We called it Bowser Bros. I opened it again this year, and it still compiles with Qt 6.12 without changing anything, which says more about Qt's stability than about our code. I read it with three more years behind me: the way we shipped it still holds up, but the C++ doesn't.
 
-The team's pitch took the verticality of [Donkey Kong Jr.](https://en.wikipedia.org/wiki/Donkey_Kong_Jr.) with the jumping of Mario Bros: you climb a level towards a chest while Bowser, in his clown car, follows the camera and drops fireballs on you. One fireball a second on the first level, one every 0.8 seconds on the fifth.
+Our idea was to mix the climbing of [Donkey Kong Jr.](https://en.wikipedia.org/wiki/Donkey_Kong_Jr.) with the jumping of Mario Bros. You climb a level to reach a chest while Bowser, in his clown car, follows the camera and drops fireballs on you. On the first level, he drops one every second, and on the fifth, one every 0.8 seconds.
 
 <Video
   src={climb}
@@ -21,17 +21,17 @@ The team's pitch took the verticality of [Donkey Kong Jr.](https://en.wikipedia.
 
 ## Four versions in two and a half weeks
 
-The first commit was a blue cube that moved and jumped. The same day it was playable, without a camera yet. That cube set the rule for the rest of the project: there was always a version our teacher, who played the client, could run. **We delivered four of them**, each one playable, the last on 15 June with five levels, ladders, Goombas and Koopas, a pause menu, saved volume settings, a training mode and a top-five scoreboard.
+The first commit was a blue cube that moved and jumped. You could play it the same day, but there was no camera yet. For the rest of the project, we kept the rule we started with that cube: there was always a version that our teacher, who played the client, could run. **We delivered four of them**, and all of them were playable. The last one, on 15 June, had five levels, ladders, Goombas and Koopas, a pause menu, saved volume settings, a training mode and a top-five scoreboard.
 
-My part was a bit of everything. I ran the repository and the releases, was the team's contact with the teachers, and wrote my share of the code that held the pieces together: the `Entity` class that Mario, Bowser and the enemies derive from, the chain of levels, the end of a game, the scoreboard and the pause. Towards the end, a good part of my time went into the Windows build: an installer that brings the Qt libraries with it, so the game runs on a machine where Qt was never installed.
+I did a bit of everything. I looked after the repository and the releases, I was the team's contact with the teachers, and I wrote my share of the code that connected the pieces: the `Entity` class that Mario, Bowser and the enemies derive from, the chain of levels, the end of a game, the scoreboard and the pause. Towards the end, I spent a good part of my time on the Windows version, an installer that includes the Qt libraries, so that the game runs on a machine where Qt was never installed.
 
-Six people on one repository was new to all of us, and it showed early. On 2 June a merge between two personal branches ended with me deleting the folder and copying it back whole from the other branch. After that we kept a branch per feature, merged into `dev`, then into a release branch for each version. It was not elegant, and merges stayed painful until the end, but every version shipped from that branch. Not every change survived either: an optimisation of the collision checks went in on 10 June and was reverted the next day, because it had broken the collisions.
+None of us had ever worked with six people on one repository, and you could tell early on. On 2 June, a merge between two personal branches ended with me deleting the folder and copying it back whole from the other branch. After that, we had one branch per feature, merged into `dev`, then into a release branch for each version. It wasn't elegant, and merges were painful until the end, but every version came out of that branch. We also lost some changes along the way: an optimisation of the collision checks went in on 10 June, and we reverted it the next day because it had broken the collisions.
 
 ## A level is a text file
 
-Each level is a plain text file with one line per block: `x;y;type`, where the type says brick, breakable block, ladder, chest, Goomba or Koopa. The game reads it line by line at load time. The format went in on 2 June, two days after the first commit, in place of blocks pushed one by one from C++ with their coordinates. From then on, drawing or moving a platform never touched a `.cpp` file, so level changes and code changes did not meet in merges.
+Each level is a plain text file with one line per block: `x;y;type`, where the type is a brick, a breakable block, a ladder, a chest, a Goomba or a Koopa. The game reads it line by line when it loads. We added this format on 2 June, two days after the first commit. Before that, we added the blocks one by one in C++, with their coordinates. From then on, we could draw or move a platform without touching a `.cpp` file, so level changes and code changes no longer met in merges.
 
-It paid off at the end. On 12 June a teammate added a [level editor](https://thibautlfr.github.io/IUT-BowserBros/) in plain HTML and JavaScript: you paint blocks on a 40 by 60 grid and export the file. **Three of the five levels went in during the last three days**, while the ladders and the Koopas were still being merged.
+It helped us a lot at the end. On 12 June, a teammate added a [level editor](https://thibautlfr.github.io/IUT-BowserBros/) in plain HTML and JavaScript: you paint blocks on a 40 by 60 grid and export the file. **We added three of the five levels in the last three days**, while we were still merging the ladders and the Koopas.
 
 <Figure
   src={levelFour}
@@ -41,7 +41,7 @@ It paid off at the end. On 12 June a teammate added a [level editor](https://thi
 
 ## What I would write differently
 
-The collision code is where the inexperience is easiest to read. When an enemy walks into a wall, it has to turn around, but the collision function only received an `Entity`. So it recognised enemies by their speed:
+The collision code is where you can best see that we were beginners. When an enemy walks into a wall, it has to turn around, but the collision function only received an `Entity`. So it recognised enemies by their speed:
 
 ```cpp
 // -0.4 is a walking Goomba or Koopa, -1.5 a kicked Koopa shell
@@ -52,10 +52,10 @@ if (anEntity->getXSpeed() == float(-0.4) || anEntity->getXSpeed() == float(-0.5)
 }
 ```
 
-It works, because the speeds are set from the same literals they are compared with. The `-0.5` matches nothing: it is Bowser's top speed, and Bowser never reaches this function. **It also means changing an enemy's speed silently breaks its collisions**, and that the type of a thing is guessed from a float. A virtual method on `Entity`, or simply asking the enemy whether it turns at walls, would have cost ten minutes.
+It works, because the speeds are set with the same literals they are compared with. The `-0.5` isn't used for anything: it's Bowser's top speed, and Bowser never reaches this function. **But it also means that if you change an enemy's speed, you break its collisions without any warning**, and that the code guesses the type of a thing from a float. We could have added a virtual method on `Entity`, or simply asked the enemy whether it turns at walls. It would have taken ten minutes.
 
-The rest follows the same pattern. `gameform.cpp` grew to 1,376 lines, because the game form was where everything could reach everything else. The scoreboard is read from `../../../../../DataBase/ScoreBoard.json` on macOS, five folders up from wherever the game is launched, so it only finds the file when the game runs from Qt Creator's build folder.
+The rest is the same kind of thing. `gameform.cpp` grew to 1,376 lines, because from the game form, everything could reach everything else. On macOS, the scoreboard is read from `../../../../../DataBase/ScoreBoard.json`, five folders up from where the game is launched, so it only finds the file when you run the game from Qt Creator's build folder.
 
-None of this was hidden from us at the time. The commit that added the Koopas, on 12 June, already says the collisions still needed a lot of work. The last version shipped three days later, on top of them.
+We knew about all this at the time. The commit that added the Koopas, on 12 June, already says that the collisions still needed a lot of work. We shipped the last version three days later, on top of them.
 
 The source, the editor and the 2023 README are on [GitHub](https://github.com/thibautlfr/IUT-BowserBros).
