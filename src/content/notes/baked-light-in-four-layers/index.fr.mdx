@@ -6,13 +6,13 @@ description: "Blender bake le soleil, le bureau et deux lampes dans des lightmap
 import layers from "./layers.png";
 import dayNight from "./day-night.png";
 
-La lumière de [desktop](/fr/work/desktop/), mon vrai bureau recréé en 3D, est précalculée dans Blender : des ombres douces, des ombres de contact sous les meubles, le rouge du mur en brique qui rebondit sur le sol. Mais une lightmap fige un moment, et je voulais la pièce de jour et de nuit, avec une lightbar et une lampe qu'un visiteur peut éteindre. Je bake donc chaque source à part, dans quatre lightmaps qui partagent les mêmes UV, et la page les additionne avec un poids pour chacune. La nuit et les interrupteurs ne sont qu'un changement de poids, et Blender ne tourne plus jamais.
+Dans [desktop](/fr/work/desktop/), mon vrai bureau en 3D, la lumière est précalculée dans Blender : des ombres douces, des ombres de contact sous les meubles, le rouge du mur en brique qui rebondit sur le sol. Mais une lightmap fige un moment, et je voulais la pièce de jour et de nuit, avec une lightbar et une lampe que le visiteur peut éteindre. Du coup, je bake chaque source à part, dans quatre lightmaps qui partagent les mêmes UV, et la page les additionne, chacune avec son poids. Pour la nuit et les interrupteurs, il n'y a que les poids qui changent, et je n'ai pas à relancer Blender.
 
 ## Une lumière sans couleur
 
-Le premier choix est venu avant les couches. Cycles peut baker la passe diffuse sans sa passe de couleur : ce qui arrive dans l'image, c'est la lumière qui atteint chaque surface, directe et indirecte, avec ses ombres et sa teinte, mais sans la couleur propre de la surface. La page la multiplie par la couleur de la pièce, qui vient toujours de la palette. Les palettes que j'ai essayées pour choisir les murs ont continué de marcher sur la pièce précalculée, et c'est cette même séparation qui rend les couches possibles : les lumières de plusieurs sources s'additionnent, et la couleur s'applique une seule fois, sur la somme.
+Le premier choix, je l'ai fait avant les couches. Cycles peut baker la passe diffuse sans sa passe de couleur. Dans l'image, on a la lumière qui arrive sur chaque surface, directe et indirecte, avec ses ombres et sa teinte, mais pas la couleur de la surface. La page la multiplie par la couleur de l'objet, qui vient toujours de la palette. C'est pour ça que les palettes que j'ai essayées pour choisir les murs ont continué de marcher sur la pièce précalculée. Et c'est aussi ce qui rend les couches possibles : les lumières de plusieurs sources s'additionnent, et la couleur s'applique une seule fois, sur la somme.
 
-## Quatre couches sur un seul dépliage
+## Quatre couches sur le même dépliage
 
 `scripts/bake.py` importe la pièce exportée par la page, donne à chaque objet un second jeu d'UV en un seul dépliage, et bake quatre fois dessus :
 
@@ -21,7 +21,7 @@ Le premier choix est venu avant les couches. Cycles peut baker la passe diffuse 
 - **lightbar** : la barre lumineuse posée sur l'écran, avec un faisceau étroit qui n'éclaire que le plateau ;
 - **lamp** : la VARMBLIXT, le donut de verre orange d'IKEA, comme une lumière ponctuelle douce à l'intérieur de son verre.
 
-Entre deux cuissons, tout ce qui n'appartient pas à la couche s'éteint : ses lumières sont masquées au rendu, et l'émission des objets lumineux passe à zéro.
+Entre deux cuissons, le script éteint tout ce qui ne fait pas partie de la couche : il masque les autres lumières au rendu, et il met à zéro l'émission des autres objets lumineux.
 
 ```python
 def light_only(layer):
@@ -38,7 +38,7 @@ def light_only(layer):
         bsdf.inputs["Emission Strength"].default_value = glow_strength[mat.name] if mine else 0
 ```
 
-Comme le dépliage est le même pour les quatre, un texel d'une couche et le même texel d'une autre décrivent le même point de la même surface. Chaque couche est débruitée, divisée par 2 pour qu'une lampe puisse éclairer plus fort que le blanc tout en tenant sur 8 bits, et écrite en WebP : 1,0 Mo pour les quatre à 2 048 px.
+Comme les quatre couches ont le même dépliage, un même texel correspond toujours au même point de la même surface. Chaque couche est débruitée, puis divisée par 2, pour qu'une lampe puisse éclairer plus fort que le blanc tout en tenant sur 8 bits. Ensuite, elle est écrite en WebP : 1,0 Mo pour les quatre à 2 048 px.
 
 <Figure
   src={layers}
@@ -46,15 +46,15 @@ Comme le dépliage est le même pour les quatre, un texel d'une couche et le mê
   caption="Chaque couche seule dans la pièce, les trois autres lightmaps remplacées par du noir. L'écran, les rubans et le verre de la lampe sont dessinés sans éclairage, donc ils brillent sur chaque vue : seule la lumière qu'ils projettent est dans la couche."
 />
 
-## 2 048 px plutôt que 4 096
+## Pourquoi 2 048 px et pas 4 096
 
-J'ai d'abord baké les couches à 4 096 px, jusqu'à ce qu'un commentaire sur LinkedIn demande ce qu'elles coûtaient en mémoire graphique. Un WebP est léger sur le réseau, mais le GPU n'en voit jamais : le navigateur décode l'image et three.js l'envoie sans compression, en RGBA à 8 bits par canal, 4 octets par texel. À 4 096 px, cela fait 4 096 × 4 096 × 4 octets, 64 Mio par couche et 256 Mio pour les quatre. Les mipmaps sont désactivées, puisqu'un niveau flou ferait baver un îlot de l'atlas sur ses voisins aux angles rasants, donc pas de tiers en plus. À 2 048 px, une couche prend 16 Mio : **64 Mio pour les quatre, le quart de la mémoire**, et le téléchargement est passé de 2,4 Mo à 1,0 Mo.
+Au début, je bakais les couches à 4 096 px. Puis quelqu'un m'a demandé en commentaire sur LinkedIn ce qu'elles coûtaient en mémoire graphique. Un WebP est léger sur le réseau, mais le GPU n'en voit jamais : le navigateur décode l'image et three.js l'envoie sans compression, en RGBA à 8 bits par canal, donc 4 octets par texel. À 4 096 px, ça fait 4 096 × 4 096 × 4 octets, soit 64 Mio par couche et 256 Mio pour les quatre. Il n'y a pas de tiers en plus, parce que les mipmaps sont désactivées : aux angles rasants, un niveau flou ferait baver un îlot de l'atlas sur ses voisins. À 2 048 px, une couche prend 16 Mio : **64 Mio pour les quatre, le quart de la mémoire**, et le téléchargement est passé de 2,4 Mo à 1,0 Mo.
 
-La lumière est douce, donc la résolution avait peu à porter. J'ai comparé la pièce bakée à 4 096, 2 048 et 1 024 px sans voir de différence, même en zoomant. Je me suis arrêté à 2 048 parce qu'à 1 024, il ne resterait que 1,5 px entre les îlots de l'atlas. Un format compressé pour le GPU comme le KTX2 descendrait plus bas, mais il demande un transcodeur dans la page et une étape de plus au précalcul, et les WebP à 2 048 px n'ont besoin ni de l'un ni de l'autre.
+La lumière est douce, donc elle n'a pas besoin de beaucoup de résolution. J'ai comparé la pièce bakée à 4 096, 2 048 et 1 024 px, et je n'ai pas vu de différence, même en zoomant. Je me suis arrêté à 2 048 parce qu'à 1 024, il ne resterait que 1,5 px entre les îlots de l'atlas. Un format compressé pour le GPU comme le KTX2 descendrait encore plus bas, mais il demande un transcodeur dans la page et une étape de plus au précalcul, et avec les WebP à 2 048 px je n'ai besoin ni de l'un ni de l'autre.
 
 ## L'addition dans le shader
 
-La pièce précalculée est dessinée sans éclairage avec `MeshBasicMaterial`, qui lit déjà une `lightMap` sur le second jeu d'UV. La couche du soleil prend cette place, les trois autres suivent en uniforms, et `onBeforeCompile` réécrit la ligne qui lit la lightmap :
+La pièce précalculée est dessinée sans éclairage avec `MeshBasicMaterial`, qui sait déjà lire une `lightMap` sur le second jeu d'UV. J'y mets la couche du soleil, je passe les trois autres en uniforms, et `onBeforeCompile` réécrit la ligne qui lit la lightmap :
 
 ```glsl
 vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
@@ -64,7 +64,7 @@ lightMapTexel.rgb = lightMapTexel.rgb * sunTint
   + texture2D( lampMap, vLightMapUv ).rgb * weights.z;
 ```
 
-Les uniforms sont un seul objet partagé par tous les matériaux précalculés, donc une seule affectation rallume toute la pièce. De jour, la couche du soleil est à 1 et les lampes à 0,3, assez pour voir les rubans sans qu'ils concurrencent le soleil. De nuit, la couche du soleil devient un clair de lune, teinté `#5068b4` au cinquième de sa force, et les lampes montent à 1,3. Un clic sur la molette de la lightbar ou sur la VARMBLIXT met son poids à 0, et chaque image rapproche les uniforms de leur cible, donc un interrupteur s'estompe en 0,35 s environ. Tout cela coûte trois lectures de texture de plus par pixel.
+Tous les matériaux précalculés partagent le même objet d'uniforms, donc je change l'éclairage de toute la pièce avec une seule affectation. De jour, la couche du soleil est à 1 et les lampes à 0,3, assez pour voir les rubans sans qu'ils concurrencent le soleil. De nuit, la couche du soleil devient un clair de lune, teinté `#5068b4` au cinquième de sa force, et les lampes montent à 1,3. Quand on clique sur la molette de la lightbar ou sur la VARMBLIXT, son poids passe à 0, et chaque image rapproche les uniforms de leur cible, donc la lumière change en fondu, en 0,35 s environ. Tout ça coûte trois lectures de texture de plus par pixel.
 
 <Figure
   src={dayNight}
@@ -74,16 +74,16 @@ Les uniforms sont un seul objet partagé par tous les matériaux précalculés, 
 
 ## La version qui suivait l'heure
 
-La première version avait deux couches, le soleil et le ciel d'un côté, toutes les lampes de l'autre, pondérées par la hauteur du soleil sur La Rochelle à l'heure qu'il était. Ça marchait, et je n'ai jamais aimé les aubes et les crépuscules entre les deux. Le même jour, c'est devenu un simple choix entre le jour et la nuit, qui suit le thème du système du visiteur jusqu'à ce qu'il en choisisse un sur le titre. C'est en séparant alors la couche des lampes en trois que la lightbar et la VARMBLIXT ont eu leurs interrupteurs.
+La première version avait deux couches, le soleil et le ciel d'un côté, toutes les lampes de l'autre, et leurs poids dépendaient de la hauteur du soleil sur La Rochelle à l'heure qu'il était. Ça marchait, mais je n'ai jamais aimé les aubes et les crépuscules entre les deux. Le même jour, je l'ai remplacée par un simple choix entre le jour et la nuit, qui suit le thème du système du visiteur jusqu'à ce qu'il en choisisse un sur le titre. C'est aussi à ce moment-là que j'ai séparé la couche des lampes en trois, et c'est comme ça que la lightbar et la VARMBLIXT ont eu leurs interrupteurs.
 
 ## Le précalcul en pratique
 
-Cycles bake objet par objet, et chaque objet est un passage sur toute l'image. La pièce compte des centaines d'objets, alors le script en fusionne une copie en un seul maillage, avec les mêmes UV, masque les originaux et bake la copie. Objet par objet, le bake prenait 12 minutes, là où la copie fusionnée prenait 30 secondes, quand j'ai mis le précalcul en place.
+Cycles bake objet par objet, et chaque objet demande un passage sur toute l'image. La pièce compte des centaines d'objets, alors le script en fusionne une copie en un seul maillage, avec les mêmes UV, masque les originaux et bake la copie. Quand j'ai mis le précalcul en place, ça prenait 12 minutes objet par objet, et 30 secondes avec la copie fusionnée.
 
-Le GPU seul est plus rapide que le GPU et le CPU ensemble. Avec le CPU activé comme périphérique Cycles à côté du GPU, un précalcul complet (4 096 px à l'époque, 512 échantillons) prenait 349 s et les dix cœurs de mon M1 Pro. Sur le GPU seul, il prenait 224 s, et le Mac reste utilisable pendant ce temps.
+Le GPU va plus vite tout seul qu'avec le CPU. Quand j'ai activé le CPU comme périphérique Cycles à côté du GPU, un précalcul complet (4 096 px à l'époque, 512 échantillons) prenait 349 s et les dix cœurs de mon M1 Pro. Avec le GPU seul, il prenait 224 s, et je peux continuer à me servir du Mac pendant ce temps.
 
-Blender 5.1 plantait sur ma machine quand Metal mettait en cache ses noyaux compilés. Mettre `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` dans l'environnement du processus Blender a réglé le problème.
+Blender 5.1 plantait sur ma machine quand Metal mettait en cache ses noyaux compilés. J'ai mis `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` dans l'environnement du processus Blender, et ça a réglé le problème.
 
-Un précalcul complet à 2 048 px prend encore deux minutes et demie environ, donc je ne bake qu'une fois un changement décidé. J'essaie les changements dans un rendu doux en direct qui se met à jour tout de suite, je les vérifie avec un précalcul rapide (1 024 px, 32 échantillons, 30 s environ), et je bake en pleine qualité avant de publier. Le script prend l'empreinte de la pièce exportée, du script de précalcul et de la qualité, et saute Blender quand rien n'a changé.
+Un précalcul complet à 2 048 px prend encore deux minutes et demie environ, donc je ne bake qu'une fois le changement décidé. J'essaie les choses dans un rendu doux en direct qui se met à jour tout de suite, je les vérifie avec un précalcul rapide (1 024 px, 32 échantillons, 30 s environ), et je bake en pleine qualité avant de publier. Le script prend l'empreinte de la pièce exportée, du script de précalcul et de la qualité, et il saute Blender quand rien n'a changé.
 
-Vous pouvez allumer et éteindre les lampes vous-même sur [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com) : la molette est sous l'écran, la lampe au-dessus de la platine.
+Vous pouvez allumer et éteindre les lampes vous-même sur [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com) : la molette est sous l'écran, et la lampe au-dessus de la platine.

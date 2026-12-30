@@ -1,6 +1,6 @@
 ---
 title: Desktop
-summary: My home office rebuilt in 3D for the browser, its light baked in Blender, where the monitor runs my real portfolio and the crate plays my favourite records.
+summary: My home office in 3D in the browser, with its light baked in Blender. The monitor runs my real portfolio and the crate plays my favourite records.
 role: Design and development
 context: personal
 year: 2026
@@ -41,22 +41,22 @@ import light from "./light.mp4";
 
 ## Context
 
-I built desktop after following [Three.js Journey](https://threejs-journey.com/), to take what I had learned into a project of my own, down to the baked light. My portfolio is minimalist on purpose, and **this room is the other way in**: through the monitor of my real desk, among the things I care about. The records I keep coming back to, the game boxes that shaped me, Piplup crocheted for my twentieth birthday, a canvas painted by my uncle. The name plays on both meanings of desktop, the furniture and the screen. The room follows the real one: when my setup changes, it changes here.
+I made desktop after following [Three.js Journey](https://threejs-journey.com/), to use what I had learned in a project of my own, all the way to the baked light. My portfolio is minimalist on purpose, and **this room is the other way in**: you go through the monitor of my real desk, with the things I care about around it. There are the records I keep coming back to, the game boxes that shaped me, a crocheted Piplup I got for my twentieth birthday, and a canvas painted by my uncle. The name works for both kinds of desktop, the furniture and the screen. And the room follows the real one: when my setup changes, I change it here too.
 
 ## Constraints
 
-- **The finish of Three.js Journey, on a phone too.** Soft shadows and light bouncing off coloured walls are out of reach of real-time lights on a phone GPU, and the room still had to open quickly: about 4 MB arrive before the first image.
-- **A change decided in seconds, a bake in minutes.** A full bake takes about four minutes, and most changes are tried and discarded faster than that.
-- **A room used with a finger.** On a single canvas, a pinch, a drag and a tap have to zoom, move and click without one being read as another.
-- **Real objects.** Each one is a real product at its published dimensions, and I do not model by hand in Blender.
+- **The finish of Three.js Journey, on a phone too.** A phone GPU can't do soft shadows and light bouncing off coloured walls with real-time lights. And the room still had to open quickly: about 4 MB arrive before the first image.
+- **A change decided in seconds, a bake in minutes.** A full bake takes about four minutes, and I try and drop most changes faster than that.
+- **A room you use with a finger.** On a single canvas, you pinch to zoom, drag to move and tap to click, and none of them should be mistaken for another.
+- **Real objects.** Each one is a real product, at its published dimensions, and I don't model by hand in Blender.
 
 ## Approach
 
-The room is written in code, in React Three Fiber, from rounded boxes, cylinders and lathes sized in metres; objects too curved for that are modelled in Blender by script. Every part declares its role: a palette tint, a texture, a glow, or live when it moves. I chose code over a room modelled in Blender because the room keeps changing: moving a shelf is editing one number.
+The room is written in code, in React Three Fiber, with rounded boxes, cylinders and lathes sized in metres. When an object is too curved for that, a script models it in Blender. Every part says what its role is: a palette tint, a texture, a glow, or live when it moves. I preferred code to a room modelled in Blender because the room changes all the time, and in code, moving a shelf means editing one number.
 
-Then `pnpm bake` opens the page in headless Chrome with `?bake=export`, which writes every static part to a glTF file with its transform and role. Blender drops the faces the camera never sees, unwraps a second UV set, bakes direct and indirect light with Cycles, denoises it and writes the room back with Draco. Live parts, like the cat, still cast their shadows in it.
+Then `pnpm bake` opens the page in headless Chrome with `?bake=export`, and the page writes every static part to a glTF file, with its transform and its role. Blender removes the faces the camera never sees, unwraps a second UV set, bakes the direct and indirect light with Cycles, denoises it and writes the room back with Draco. The live parts, like the cat, still cast their shadows in it.
 
-The lightmaps **hold light only, no colour**, so the palettes still work on the baked room. They come in [four layers](/notes/baked-light-in-four-layers/) on the same UVs: the sun and the sky, the desk, the lightbar and the VARMBLIXT lamp. A shader adds them up with a weight each: by day the sun at full, at night a faint blue moon and the lamps strong; a click on a lamp fades its layer out. I first had the light follow the hour in La Rochelle, and dropped it: I never liked the dawns and dusks in between.
+The lightmaps **only hold light, no colour**, so the palettes still work on the baked room. There are [four layers](/notes/baked-light-in-four-layers/) on the same UVs: the sun and the sky, the desk, the lightbar and the VARMBLIXT lamp. A shader adds them up, each with its own weight. By day, the sun is at full. At night, there is a faint blue moon and the lamps are strong. And when you click on a lamp, its layer fades out. At first, the light followed the time of day in La Rochelle, but I dropped that because I never liked the dawns and dusks in between.
 
 <Video
   src={light}
@@ -64,9 +64,9 @@ The lightmaps **hold light only, no colour**, so the palettes still work on the 
   caption="Night falls, the VARMBLIXT goes off and on, day comes back: each switch eases the shader's weights, over the same four baked layers."
 />
 
-Changes are tried in a soft real-time render and baked once decided: `--quick` bakes at 1024 px in about 30 s, and Blender is skipped when nothing changed.
+I try changes in a soft real-time render, and I only bake them once I've decided. `--quick` bakes at 1024 px in about 30 s, and Blender is skipped when nothing has changed.
 
-The monitor runs **my real portfolio, live**: an iframe laid out at 1280 px and scaled to the panel with drei's `<Html transform>`. A click glides the camera to the chair while the lens widens from the room's 12°. On the way, the panel shows a snapshot, since browsers redraw a page in 3D poorly while it moves; seated, the snapshot fades and the live page takes the mouse. On a phone, that layout could not be read in a 3D panel, so the portfolio opens flat over the scene, at the phone's width.
+The monitor runs **my real portfolio, live**: it's an iframe laid out at 1280 px and scaled to the size of the panel with drei's `<Html transform>`. When you click on it, the camera glides to the chair while the lens widens from the room's 12°. On the way, the panel shows a snapshot, because browsers are bad at redrawing a page in 3D while it moves. Once you're seated, the snapshot fades and the live page takes the mouse. On a phone, you couldn't read that layout in a 3D panel, so the portfolio opens flat over the scene, at the phone's width.
 
 <Video
   src={seat}
@@ -76,12 +76,12 @@ The monitor runs **my real portfolio, live**: an iframe laid out at 1280 px and 
 
 ## Engineering notes
 
-Before the first image, the page loads its script (587 kB compressed), the baked room (1.07 MB) and the four light layers (2.42 MB). Three changes shortened the wait. The room is drawn unlit, from its lightmaps alone, so **its normals were dead weight**: dropping them took `room.glb` from 1.36 MB to 1.07 MB. `index.html` preloads the room, its layers and the Draco decoder with a high fetch priority, so they download while the script loads, and Draco decodes the room while the album covers and game boxes still arrive. Those images moved from JPEG to WebP at quality 80, from 2.29 MB to 1.45 MB, with no difference visible in the room. Meanwhile the loader is drawn by `index.html` itself, before any script runs: the title label, its letters taped on as the files come in.
+Before the first image, the page loads its script (587 kB compressed), the baked room (1.07 MB) and the four light layers (2.42 MB). I made three changes to shorten the wait. The room is drawn unlit, from its lightmaps alone, so **its normals weren't used for anything**: without them, `room.glb` went from 1.36 MB to 1.07 MB. `index.html` preloads the room, its layers and the Draco decoder with a high fetch priority, so they download while the script loads, and Draco decodes the room while the album covers and game boxes are still arriving. And I moved those images from JPEG to WebP at quality 80, from 2.29 MB to 1.45 MB, with no visible difference in the room. While you wait, `index.html` draws the loader itself, before any script runs: it's the title label, and its letters get taped on as the files come in.
 
-The bake runs on the GPU only. With the CPU added as a Cycles device it took every core and ran longer, 349 s against 224 s at 4096 px and 512 samples on an M1 Pro.
+The bake only runs on the GPU. When I added the CPU as a Cycles device, it took every core and was slower: 349 s against 224 s, at 4096 px and 512 samples on an M1 Pro.
 
-The touch gestures broke in a way only relatives trying the room on their phones found: after a while, no tap answered any more. **A press released over a label**, or swallowed by a gesture of the browser, was never heard to end, so it stayed counted as down for good, and every later tap looked like the second finger of a pinch. Presses are now tracked in their own module, released anywhere on the page and forgotten when a new gesture starts, and a test covers a press that never heard its release. The same pass made a double tap zoom toward the finger, as on a map, and turned off Safari's own double-tap zoom.
+The touch gestures had a bug that I only found out about because relatives tried the room on their phones: after a while, taps stopped working completely. When **a press was released over a label**, or swallowed by a browser gesture, the page never heard it end. So it still counted as down, and every tap after that looked like the second finger of a pinch. Now presses are tracked in their own module, they can be released anywhere on the page, and they are forgotten when a new gesture starts. A test covers a press whose release was never heard. While I was there, I also made the double tap zoom toward the finger, like on a map, and turned off Safari's own double-tap zoom.
 
 ## Outcome
 
-desktop has been online since 7 December 2026, under the MIT licence, the room's images excluded. A visitor can sit at the desk and use my portfolio, put one of ten records on the turntable and hear a 30 s Deezer preview through the sound of a record player, go through the nineteen game boxes in the cabinet, turn my Three.js Conf badge round, and switch day, night and the lamps. Umami counts visits without cookies, with three events: sitting down, a record put on and the cabinet opened. **The room follows the real one**, and will change with my desk.
+desktop has been online since 7 December 2026, under the MIT licence, except for the room's images. You can sit at the desk and use my portfolio, put one of ten records on the turntable and hear a 30 s Deezer preview with the sound of a record player, go through the nineteen game boxes in the cabinet, turn my Three.js Conf badge round, and switch between day and night or turn the lamps on and off. Umami counts visits without cookies, with three events: sitting down, putting a record on and opening the cabinet. **The room follows the real one**, so it will change with my desk.

@@ -11,22 +11,22 @@ featured: false
 import layers from "./layers.png";
 import dayNight from "./day-night.png";
 
-The light in [desktop](/work/desktop/), my real desk rebuilt in 3D, is baked in Blender: soft shadows, contact shadows under the furniture, the brick wall's red bouncing onto the floor. A lightmap freezes one moment, though, and I wanted the room by day and at night, with a lightbar and a lamp a visitor can switch off. So I bake each source on its own, in four lightmaps that share the same UVs, and the page adds them up with a weight for each. Night and the switches are a change of weights, and Blender never runs again.
+In [desktop](/work/desktop/), my real desk in 3D, the light is baked in Blender: soft shadows, contact shadows under the furniture, the red of the brick wall bouncing onto the floor. But a lightmap freezes one moment, and I wanted the room by day and at night, with a lightbar and a lamp that visitors can switch off. So I bake each source separately, in four lightmaps that share the same UVs, and the page adds them up, each with its own weight. For the night and the switches, only the weights change, and I don't have to run Blender again.
 
 ## Light without colour
 
-The first choice came before the layers. Cycles can bake the diffuse pass without its colour pass: what lands in the image is the light reaching each surface, direct and indirect, with its shadows and its tint, but none of the surface's own colour. The page multiplies it with the colour of the part, which still comes from the room's palette. The palettes I tried while choosing the walls kept working on the baked room, and the same split is what makes the layers possible: light from several sources adds up, and the colour is applied once, on the sum.
+I made the first choice before the layers. Cycles can bake the diffuse pass without its colour pass. In the image, you get the light that reaches each surface, direct and indirect, with its shadows and its tint, but not the surface's own colour. The page multiplies it by the colour of the part, which still comes from the room's palette. That's why the palettes I tried while choosing the walls kept working on the baked room. It's also what makes the layers possible: light from several sources adds up, and the colour is applied only once, on the sum.
 
-## Four layers on one unwrap
+## Four layers on the same unwrap
 
-`scripts/bake.py` imports the room exported by the page, gives every part a second UV set in a single unwrap, and bakes four times on it:
+`scripts/bake.py` imports the room exported by the page, gives every part a second UV set in a single unwrap, and bakes on it four times:
 
 - **sun**: a warm key light from the front left, a faint pink fill from the right, and a sky that goes from ivory above to the oak floor's tone below;
 - **desk**: the monitor's glow, the pink LED strip behind the worktop, the strip in the game cabinet and the picture lights over the painting and the flag;
 - **lightbar**: the light bar on the monitor, with a narrow beam that only lights the worktop;
 - **lamp**: the VARMBLIXT, IKEA's orange glass doughnut, as a soft point light inside its glass.
 
-Between two bakes, everything that does not belong to the layer goes dark: its lights are hidden from the render, and the parts that glow have their emission set to zero.
+Between two bakes, the script turns off everything that isn't part of the layer: it hides the other lights from the render, and sets the emission of the other glowing parts to zero.
 
 ```python
 def light_only(layer):
@@ -43,7 +43,7 @@ def light_only(layer):
         bsdf.inputs["Emission Strength"].default_value = glow_strength[mat.name] if mine else 0
 ```
 
-Since the unwrap is the same for the four, a texel of one layer and the same texel of another describe the same spot of the same surface. Each layer is denoised, divided by 2 so a lamp can light brighter than white and still fit in 8 bits, and written as a WebP: 1.0 MB for the four at 2048 px.
+Since the four layers share the same unwrap, the same texel always describes the same spot of the same surface. Each layer is denoised, then divided by 2, so that a lamp can be brighter than white and still fit in 8 bits. Then it's written as a WebP: 1.0 MB for the four at 2048 px.
 
 <Figure
   src={layers}
@@ -51,15 +51,15 @@ Since the unwrap is the same for the four, a texel of one layer and the same tex
   caption="Each layer alone in the room, the three other lightmaps replaced by black. The monitor, the strips and the lamp's glass are drawn unlit, so they glow in every view: only the light they throw is in the layer."
 />
 
-## 2048 px, not 4096
+## Why 2048 px and not 4096
 
-I first baked the layers at 4096 px, until a comment on LinkedIn asked what they cost in GPU memory. A WebP is small on the network, but the GPU never sees one: the browser decodes the image and three.js uploads it uncompressed, as RGBA at 8 bits a channel, 4 bytes a texel. At 4096 px that is 4096 × 4096 × 4 bytes, 64 MiB a layer and 256 MiB for the four. Mipmaps are off, since a blurred level would bleed one island of the atlas into its neighbours at grazing angles, so there is no extra third on top. At 2048 px a layer takes 16 MiB: **64 MiB for the four, a quarter of the memory**, and the download went from 2.4 MB to 1.0 MB.
+At first, I baked the layers at 4096 px. Then someone asked in a comment on LinkedIn what they cost in GPU memory. A WebP is small on the network, but the GPU never sees one: the browser decodes the image and three.js uploads it uncompressed, as RGBA at 8 bits a channel, so 4 bytes a texel. At 4096 px, that's 4096 × 4096 × 4 bytes, 64 MiB a layer and 256 MiB for the four. There isn't an extra third on top, because mipmaps are off: at grazing angles, a blurred level would make one island of the atlas bleed into its neighbours. At 2048 px, a layer takes 16 MiB: **64 MiB for the four, a quarter of the memory**, and the download went from 2.4 MB to 1.0 MB.
 
-The light is soft, so the resolution had little to carry. I compared the room baked at 4096, 2048 and 1024 px and could not see a difference, even zoomed in. I stopped at 2048 because at 1024 only 1.5 px would be left between the islands of the atlas. A GPU-compressed format such as KTX2 would go lower still, but it needs a transcoder in the page and one more step in the bake, and the 2048 px WebP files need neither.
+The light is soft, so it doesn't need much resolution. I compared the room baked at 4096, 2048 and 1024 px, and I couldn't see a difference, even zoomed in. I stopped at 2048 because at 1024, there would only be 1.5 px left between the islands of the atlas. A GPU-compressed format like KTX2 would go even lower, but it needs a transcoder in the page and one more step in the bake, and with the 2048 px WebP files I need neither.
 
 ## The addition in the shader
 
-The baked room is drawn unlit with `MeshBasicMaterial`, which already samples a `lightMap` on the second UV set. The sun layer goes in that slot, the three others ride along as uniforms, and `onBeforeCompile` rewrites the line that reads the lightmap:
+The baked room is drawn unlit with `MeshBasicMaterial`, which can already read a `lightMap` on the second UV set. I put the sun layer there and pass the three others as uniforms, and `onBeforeCompile` rewrites the line that reads the lightmap:
 
 ```glsl
 vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );
@@ -69,7 +69,7 @@ lightMapTexel.rgb = lightMapTexel.rgb * sunTint
   + texture2D( lampMap, vLightMapUv ).rgb * weights.z;
 ```
 
-The uniforms are one object shared by every baked material, so one assignment relights the whole room. By day the sun layer is at 1 and the lamps at 0.3, enough to see the strips without them competing with the sun. At night the sun layer turns into moonlight, tinted `#5068b4` at a fifth of its strength, and the lamps go up to 1.3. A click on the lightbar's knob or on the VARMBLIXT sets its weight to 0, and each frame eases the uniforms toward their target, so a switch fades in about 0.35 s. The cost of all this is three more texture reads per pixel.
+All the baked materials share the same uniforms object, so I can relight the whole room with one assignment. By day, the sun layer is at 1 and the lamps at 0.3, enough to see the strips without them competing with the sun. At night, the sun layer becomes moonlight, tinted `#5068b4` at a fifth of its strength, and the lamps go up to 1.3. When you click on the lightbar's knob or on the VARMBLIXT, its weight goes to 0, and each frame brings the uniforms closer to their target, so a switch fades in about 0.35 s. All of this costs three more texture reads per pixel.
 
 <Figure
   src={dayNight}
@@ -79,16 +79,16 @@ The uniforms are one object shared by every baked material, so one assignment re
 
 ## The version that followed the clock
 
-The first version had two layers, sun and sky on one side and every lamp on the other, weighted by the height of the sun over La Rochelle at the current hour. It worked, and I never liked the dawns and dusks in between. The same day it became a plain choice between day and night, following the visitor's system theme until they pick one on the title. Splitting the lamp layer in three at that point is what gave the lightbar and the VARMBLIXT their switches.
+The first version had two layers, the sun and the sky on one side and all the lamps on the other, and their weights depended on the height of the sun over La Rochelle at the current time. It worked, but I never liked the dawns and dusks in between. The same day, I replaced it with a simple choice between day and night, which follows the visitor's system theme until they pick one on the title. That's also when I split the lamp layer in three, and that's how the lightbar and the VARMBLIXT got their switches.
 
 ## Baking it in practice
 
-Cycles bakes object by object, and each object is a pass over the whole image. The room is hundreds of parts, so the script joins a copy of them into one mesh, with the same UVs, hides the originals and bakes the copy. Baking part by part took 12 minutes where the joined copy took 30 seconds, when I first set the bake up.
+Cycles bakes object by object, and each object means a pass over the whole image. The room has hundreds of parts, so the script joins a copy of them into one mesh, with the same UVs, hides the originals and bakes the copy. When I first set the bake up, it took 12 minutes part by part, and 30 seconds with the joined copy.
 
-The GPU alone is faster than the GPU and the CPU together. With the CPU enabled as a Cycles device next to the GPU, a full bake (4096 px at the time, 512 samples) took 349 s and all ten cores of my M1 Pro. On the GPU alone it took 224 s, and the Mac stays usable meanwhile.
+The GPU is faster alone than with the CPU. When I enabled the CPU as a Cycles device next to the GPU, a full bake (4096 px at the time, 512 samples) took 349 s and all ten cores of my M1 Pro. With the GPU alone, it took 224 s, and I can still use the Mac in the meantime.
 
-Blender 5.1 crashed on my machine when Metal cached its compiled kernels. Setting `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` in the environment of the Blender process made it go away.
+Blender 5.1 crashed on my machine when Metal cached its compiled kernels. I set `CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1` in the environment of the Blender process, and that fixed it.
 
-A full bake at 2048 px still takes about two and a half minutes, so I only bake once a change is decided. I try changes in a live soft render that updates at once, check them with a quick bake (1024 px, 32 samples, about 30 s), and bake at full quality before publishing. The script fingerprints the exported room, the bake script and the quality, and skips Blender when nothing changed.
+A full bake at 2048 px still takes about two and a half minutes, so I only bake once I've decided on a change. I try things in a live soft render that updates right away, I check them with a quick bake (1024 px, 32 samples, about 30 s), and I bake at full quality before publishing. The script fingerprints the exported room, the bake script and the quality, and skips Blender when nothing has changed.
 
-You can switch the lamps yourself on [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com): the knob is under the monitor, the lamp above the turntable.
+You can switch the lamps on and off yourself on [desktop.thibaut-lefrancois.com](https://desktop.thibaut-lefrancois.com): the knob is under the monitor, and the lamp is above the turntable.

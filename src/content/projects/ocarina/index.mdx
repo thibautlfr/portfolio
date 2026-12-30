@@ -25,7 +25,7 @@ links:
     }
 decisions:
   - Songs match the end of the notes played, and a test checks no song ends another, so none hides inside a longer one.
-  - Sound and recognition listen to the same `noteDown` apart, so a note never waits for the detector.
+  - Sound and recognition each listen to the same `noteDown`, so a note never waits for the detector.
   - Models and sounds stay in a private repository, fetched at build and checked against SHA-256 hashes.
   - The fairies fly on named steering behaviors from steerkit instead of anonymous vector maths.
 figures:
@@ -43,23 +43,23 @@ import detection from "./detection.png";
 
 ## Context
 
-On 8 September 2026, the trailer for the _Ocarina of Time_ remake showed new ways to play the ocarina: humming into the console's microphone, a real instrument, a virtual one in a companion app. Two days later, the first [Three.js Conf](https://threejs.paris/) opened in Paris, where Bruno Simon gave his [seven golden rules](https://ics.media/en/entry/260925/#seven-golden-rules-for-creating-web-experiences) for web experiences: animate everything, treat sound as a feature, ship early. I took them as a brief. Ocarina puts the instrument in the browser, on the stump in Link's house, for fans waiting for the remake, and **I wanted it out before the game**.
+On 8 September 2026, the trailer for the _Ocarina of Time_ remake showed new ways to play the ocarina: humming into the console's microphone, a real instrument, or a virtual one in a companion app. Two days later, the first [Three.js Conf](https://threejs.paris/) opened in Paris, and Bruno Simon gave his [seven golden rules](https://ics.media/en/entry/260925/#seven-golden-rules-for-creating-web-experiences) for web experiences there: animate everything, treat sound as a feature, ship early. I took them as a brief. Ocarina is the instrument in the browser, on the stump in Link's house, for fans waiting for the remake, and **I wanted to release it before the game**.
 
 ## Constraints
 
-- **A time box.** The idea only made sense while the remake was news, so the prototype had three days.
-- **Assets that are not mine.** The models and sounds belong to Nintendo or to fan creators. They can be served to a browser, never published in a public repository or its history.
-- **Sound is the product.** Browsers block audio until a user gesture, and iOS only accepts some of them, so the first thing on screen has to earn that gesture.
-- **Keyboard and touch.** The same five notes must work with Space and the arrows on a laptop, and with thumbs on a phone, several held at once.
-- **Players do not keep time.** Most people play a song from memory, at their own pace.
+- **Not much time.** The idea only made sense while people were talking about the remake, so I gave the prototype three days.
+- **Assets that aren't mine.** The models and sounds belong to Nintendo or to fan creators. I can serve them to a browser, but never publish them in a public repository or in its history.
+- **Sound is the product.** Browsers block audio until the user does something, and iOS only accepts some gestures. So the first thing on screen has to make people want to press it.
+- **Keyboard and touch.** The same five notes have to work with Space and the arrows on a laptop, and with thumbs on a phone, with several held at once.
+- **Players don't keep time.** Most people play a song from memory, at their own pace.
 
 ## Approach
 
-I wrote it in vanilla Three.js with TypeScript. The experience is almost all 3D and the menus are native `<dialog>` elements, so React Three Fiber would have added a renderer for an interface that barely exists. A root `Experience` creates every class in the order of their dependencies, and each class asks it for what it needs. Classes talk through **one small typed mitt emitter per module** rather than a shared store: the state stays where it lives (settings in `Settings`, learned songs in `SongProgress`), and events only say that something happened.
+I wrote it in vanilla Three.js with TypeScript. Almost everything is in 3D and the menus are native `<dialog>` elements, so React Three Fiber would have added a renderer for an interface that barely exists. A root `Experience` class creates all the others in the order of their dependencies, and each class asks it for what it needs. To talk to each other, they use **one small typed mitt emitter per module** instead of a shared store. The state stays in its own class (settings in `Settings`, learned songs in `SongProgress`), and events only say that something happened.
 
-Keys are read by `KeyboardEvent.code`, their physical position, so an AZERTY keyboard plays the same notes. The on-screen buttons press keys of the same `Keyboard` module, which is why sliding a finger or holding two buttons needed no second code path. The ocarina listens to the sampler rather than to the keyboard: it animates what actually sounds, so the replays of a song move it exactly as the player does.
+I read the keys by `KeyboardEvent.code`, their physical position, so an AZERTY keyboard plays the same notes. The on-screen buttons press keys of the same `Keyboard` module, so I didn't need any extra code for sliding a finger or holding two buttons. And the ocarina listens to the sampler, not to the keyboard. It animates what you actually hear, so when a song is replayed, it moves exactly as it does for the player.
 
-Each song is a short score in the controller's notation, a button and a length in beats. The detector keeps the last notes played and checks, on every note, whether they end with a known song. **The rhythm is ignored for recognition** and only drives the replay, since players do not keep time.
+Each song is a short score in the controller's notation: a button and a length in beats. The detector keeps the last notes played, and on every note it checks whether they end with a known song. **The rhythm is ignored for recognition**, because players don't keep time. It's only used for the replay.
 
 ```ts
 // Zelda's Lullaby: a button, then its length in beats
@@ -73,7 +73,7 @@ const endsWith = (history, buttons) => {
 };
 ```
 
-Matching the end of the history only works if no song ends with another, otherwise the shorter one would always win. **A test checks that none of the 21 does**, so the order of the list does not matter. The detector and the sampler both listen to the same `noteDown`, and the detector announces a song in a microtask: the last note sounds and moves the ocarina before the jingle starts.
+Comparing the end of the history only works if no song ends with another one, otherwise the shorter one would always win. **A test checks that none of the 21 does**, so the order of the list doesn't matter. The detector and the sampler both listen to the same `noteDown`, and the detector announces a song in a microtask. That way, you hear the last note and the ocarina moves before the jingle starts.
 
 <Figure
   src={detection}
@@ -83,12 +83,12 @@ Matching the end of the history only works if no song ends with another, otherwi
 
 ## Engineering notes
 
-The public repository holds the code and no binary file. The models and sounds live in a private repository with a manifest of SHA-256 hashes and sizes. At build time, GitHub Actions loads a read-only deploy key, fetches them, and `scripts/assets.mjs` checks every file against the manifest before copying it: **a missing file or a hash mismatch fails the build**, so the site never deploys without its real assets. The models are compressed with WebP textures and Meshopt, but never through `gltf-transform optimize`, which flattens and joins nodes. The code finds the ocarina's place by an empty node, `ocarina_anchor`, and that pass would have removed it.
+The public repository has the code and no binary file. The models and sounds are in a private repository, with a manifest of their SHA-256 hashes and sizes. At build time, GitHub Actions loads a read-only deploy key and fetches them, then `scripts/assets.mjs` checks every file against the manifest before copying it. **If a file is missing or a hash doesn't match, the build fails**, so the site never deploys without its real assets. I compress the models with WebP textures and Meshopt, but never with `gltf-transform optimize`, because it flattens and joins nodes. The code finds where to put the ocarina from an empty node, `ocarina_anchor`, and that pass would have removed it.
 
-The fairies were the other detail worth the time. The Navi model I found had a body sphere of 31,000 vertices; I kept its wings and put a Three.js sphere of 221 vertices between them. The glow is an additive sprite whose texture is **computed pixel by pixel** rather than drawn as a canvas gradient: WebKit dithers canvas gradients, and the noise in the faint edge showed as coloured and black dots once added to the scene.
+I also spent time on the fairies, and it was worth it. The body of the Navi model I found was a sphere of 31,000 vertices, so I kept its wings and put a Three.js sphere of 221 vertices between them. The glow is an additive sprite, and its texture is **computed pixel by pixel** instead of being drawn as a canvas gradient. That's because WebKit dithers canvas gradients, and once added to the scene, the noise in the faint edge showed up as coloured and black dots.
 
-Their flight started as hand-written vector maths: each fairy aimed for a random point, slowed on arrival and kept away from the ocarina and the camera. It worked, but it was Craig Reynolds' [steering behaviors](https://www.red3d.com/cwr/steer/) without their names. I extracted it into [steerkit](/work/steerkit/), and the fairies now sum `arrive`, `brake` and `keepAway`, then call `step`. In `#debug`, its `SteeringHelper` draws each fairy's velocity, desired velocity and steering force.
+For their flight, I started with vector maths written by hand: each fairy aimed for a random point, slowed down when it got there and stayed away from the ocarina and the camera. It worked, but it was really Craig Reynolds' [steering behaviors](https://www.red3d.com/cwr/steer/) without the names. I moved it into [steerkit](/work/steerkit/), and now the fairies add up `arrive`, `brake` and `keepAway`, then call `step`. In `#debug`, its `SteeringHelper` draws each fairy's velocity, desired velocity and steering force.
 
 ## Outcome
 
-Ocarina has been live since late September, with all 21 songs of both games and a song book that fills as they are learned. About ten friends tested the prototype before release, and nearly all of them asked for some kind of completion: the full book now ends on a celebration of the fairies. Anonymous analytics on that first version showed notes played without a single song learned, which is where the "Learn a song" hint comes from, eight seconds after the first note. Feedback now goes through the repository's issues. **steerkit came out of its fairies** and is published on npm. After the release, **[Codrops](https://tympanus.net/codrops/) contacted me to write about it** for its community, and the article tells how Ocarina was built.
+Ocarina has been online since late September, with all 21 songs from both games and a song book that fills up as you learn them. About ten friends tested the prototype before the release, and nearly all of them asked for some kind of completion, so when the book is full, the fairies now throw a celebration. In the anonymous analytics of that first version, I saw people playing notes without learning a single song. That's why there is a "Learn a song" hint, eight seconds after the first note. Feedback now goes through the repository's issues. **steerkit came out of its fairies** and is published on npm. And after the release, **[Codrops](https://tympanus.net/codrops/) contacted me to write about it** for its community: the article explains how I built Ocarina.
